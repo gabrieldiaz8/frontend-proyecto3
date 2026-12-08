@@ -73,4 +73,3 @@ export default defineConfig([
 ])
 
 ```
-# frontend-proyecto3
