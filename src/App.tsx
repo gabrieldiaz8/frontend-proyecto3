@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireRole, SinAcceso } from './auth/RequireRole'
 import { useSession } from './auth/SessionContext'
 import { Layout } from './components/Layout'
+import { CrearCuentaPage } from './pages/CrearCuentaPage'
+import { LoginPage } from './pages/LoginPage'
 
 function Inicio() {
   const { token, rol } = useSession()
@@ -15,24 +17,6 @@ function Inicio() {
   }
 
   return <SinAcceso />
-}
-
-function IngresarPlaceholder() {
-  return (
-    <main className="contenido">
-      <h1>Ingresar</h1>
-      <p>Pantalla de ingreso en construcción.</p>
-    </main>
-  )
-}
-
-function CrearCuentaPlaceholder() {
-  return (
-    <main className="contenido">
-      <h1>Crear cuenta</h1>
-      <p>Pantalla de creación de cuenta en construcción.</p>
-    </main>
-  )
 }
 
 function AlumnosPlaceholder() {
@@ -65,8 +49,8 @@ function EjerciciosPlaceholder() {
 function App() {
   return (
     <Routes>
-      <Route path="/ingresar" element={<IngresarPlaceholder />} />
-      <Route path="/crear-cuenta" element={<CrearCuentaPlaceholder />} />
+      <Route path="/ingresar" element={<LoginPage />} />
+      <Route path="/crear-cuenta" element={<CrearCuentaPage />} />
 
       <Route
         element={
