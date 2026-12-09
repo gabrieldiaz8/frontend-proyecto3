@@ -2,8 +2,11 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireRole, SinAcceso } from './auth/RequireRole'
 import { useSession } from './auth/SessionContext'
 import { Layout } from './components/Layout'
+import { AlumnosPage } from './pages/AlumnosPage'
 import { CrearCuentaPage } from './pages/CrearCuentaPage'
+import { EjerciciosPage } from './pages/EjerciciosPage'
 import { LoginPage } from './pages/LoginPage'
+import { RutinasPage } from './pages/RutinasPage'
 
 function Inicio() {
   const { token, rol } = useSession()
@@ -19,33 +22,6 @@ function Inicio() {
   return <SinAcceso />
 }
 
-function AlumnosPlaceholder() {
-  return (
-    <>
-      <h1>Mis alumnos</h1>
-      <p>Listado de alumnos en construcción.</p>
-    </>
-  )
-}
-
-function RutinasPlaceholder() {
-  return (
-    <>
-      <h1>Rutinas del alumno</h1>
-      <p>Detalle de rutinas en construcción.</p>
-    </>
-  )
-}
-
-function EjerciciosPlaceholder() {
-  return (
-    <>
-      <h1>Ejercicios</h1>
-      <p>Búsqueda de ejercicios en construcción.</p>
-    </>
-  )
-}
-
 function App() {
   return (
     <Routes>
@@ -59,9 +35,9 @@ function App() {
           </RequireRole>
         }
       >
-        <Route path="alumnos" element={<AlumnosPlaceholder />} />
-        <Route path="alumnos/:id/rutinas" element={<RutinasPlaceholder />} />
-        <Route path="ejercicios" element={<EjerciciosPlaceholder />} />
+        <Route path="alumnos" element={<AlumnosPage />} />
+        <Route path="alumnos/:id/rutinas" element={<RutinasPage />} />
+        <Route path="ejercicios" element={<EjerciciosPage />} />
       </Route>
 
       <Route path="/" element={<Inicio />} />
