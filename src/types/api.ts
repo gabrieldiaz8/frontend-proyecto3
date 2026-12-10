@@ -41,3 +41,20 @@ export interface Ejercicio {
 export interface ApiErrorBody {
   error: string
 }
+
+export interface EjercicioProgresionResponse {
+  ejercicio_id: number
+  nombre: string | null
+}
+
+export interface ProgresionResponse {
+  ejercicio: {
+    id: number
+    nombre: string | null
+  }
+  puntos: {
+    /** Fecha calendario en formato YYYY-MM-DD. */
+    fecha: string
+    peso_maximo: number
+  }[]
+}
