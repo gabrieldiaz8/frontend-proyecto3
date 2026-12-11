@@ -58,3 +58,11 @@ export interface ProgresionResponse {
     peso_maximo: number
   }[]
 }
+
+export interface RegistroListadoResponse {
+  id: number
+  /** Fecha calendario en formato YYYY-MM-DD. */
+  fecha: string
+  dia_nombre: string | null
+  rutina_nombre: string | null
+}
