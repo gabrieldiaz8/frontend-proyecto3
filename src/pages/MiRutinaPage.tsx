@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import type { SubmitEvent } from 'react'
 import { ApiError } from '../api/client'
 import { consultarMiRutina } from '../api/mi-rutina'
 import { EmptyState, ErrorMessage, Loading } from '../components/AsyncStates'
@@ -7,7 +8,12 @@ import type {
   EjercicioMiRutinaResponse,
   RutinaVigenteResponse,
 } from '../types/api'
+import { hoyCalendario, validarFechaRegistro } from './fecha-registro'
 import './MiRutinaPage.css'
+
+interface MiRutinaPageProps {
+  onCargarDatos: (diaId: number, fecha: string) => void
+}
 
 type Consulta =
   | { estado: 'cargando' }
@@ -44,7 +50,82 @@ function EjercicioPlanificado({
   )
 }
 
-function DiaEntrenamiento({ dia, abierto }: { dia: DiaMiRutinaResponse; abierto: boolean }) {
+function SelectorFecha({
+  dia, inicio, fin, onConfirmar, onCancelar,
+}: {
+  dia: DiaMiRutinaResponse
+  inicio: string
+  fin: string
+  onConfirmar: (fecha: string) => void
+  onCancelar: () => void
+}) {
+  const id = useId()
+  const campo = useRef<HTMLInputElement>(null)
+  const [fecha, setFecha] = useState(hoyCalendario)
+  const [error, setError] = useState<string | null>(null)
+  const hoy = hoyCalendario()
+
+  useEffect(() => {
+    campo.current?.focus()
+  }, [])
+
+  function confirmar(evento: SubmitEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    const mensaje = campo.current?.validity.badInput
+      ? 'Seleccioná una fecha válida.'
+      : validarFechaRegistro(fecha, { inicio, fin, hoy: hoyCalendario() })
+    setError(mensaje)
+
+    if (mensaje === null) {
+      onConfirmar(fecha)
+    } else {
+      campo.current?.focus()
+    }
+  }
+
+  return (
+    <form className="formulario mi-rutina-fecha" aria-labelledby={`${id}-titulo`} noValidate onSubmit={confirmar}>
+      <h3 id={`${id}-titulo`}>Cargar datos · {dia.nombre}</h3>
+      <div className="campo">
+        <label htmlFor={id}>Fecha del entrenamiento</label>
+        <input
+          ref={campo}
+          id={id}
+          type="date"
+          required
+          min={inicio}
+          max={hoy < fin ? hoy : fin}
+          value={fecha}
+          aria-invalid={error !== null}
+          aria-describedby={error ? `${id}-error` : undefined}
+          onChange={(evento) => {
+            setFecha(evento.target.value)
+            setError(null)
+          }}
+        />
+        {error && <p id={`${id}-error`} className="mi-rutina-fecha-error" role="alert">{error}</p>}
+      </div>
+      <div className="acciones">
+        <button type="submit" className="boton">Continuar</button>
+        <button type="button" className="boton-secundario" onClick={onCancelar}>Cancelar</button>
+      </div>
+    </form>
+  )
+}
+
+function DiaEntrenamiento({
+  dia, abierto, seleccionado, inicio, fin, onSeleccionar, onCancelar, onCargarDatos,
+}: {
+  dia: DiaMiRutinaResponse
+  abierto: boolean
+  onSeleccionar: (diaId: number) => void
+  seleccionado: boolean
+  inicio: string
+  fin: string
+  onCancelar: () => void
+  onCargarDatos: MiRutinaPageProps['onCargarDatos']
+}) {
+  const accion = useRef<HTMLButtonElement>(null)
   const cantidad = dia.ejercicios.length
 
   return (
@@ -56,6 +137,28 @@ function DiaEntrenamiento({ dia, abierto }: { dia: DiaMiRutinaResponse; abierto:
         </span>
       </summary>
       <div className="mi-rutina-dia-contenido">
+        <button
+          ref={accion}
+          type="button"
+          className="boton"
+          aria-label={`Cargar datos · ${dia.nombre}`}
+          aria-expanded={seleccionado}
+          onClick={() => onSeleccionar(dia.id)}
+        >
+          Cargar datos
+        </button>
+        {seleccionado && (
+          <SelectorFecha
+            dia={dia}
+            inicio={inicio}
+            fin={fin}
+            onConfirmar={(fecha) => onCargarDatos(dia.id, fecha)}
+            onCancelar={() => {
+              onCancelar()
+              accion.current?.focus()
+            }}
+          />
+        )}
         {cantidad === 0 ? (
           <EmptyState message="Este día de entrenamiento no tiene ejercicios." />
         ) : (
@@ -72,7 +175,10 @@ function DiaEntrenamiento({ dia, abierto }: { dia: DiaMiRutinaResponse; abierto:
   )
 }
 
-function RutinaDisponible({ rutina }: { rutina: RutinaVigenteResponse }) {
+function RutinaDisponible({
+  rutina, onCargarDatos,
+}: { rutina: RutinaVigenteResponse } & MiRutinaPageProps) {
+  const [diaSeleccionado, setDiaSeleccionado] = useState<number | null>(null)
   return (
     <>
       <section className="tarjeta mi-rutina-resumen">
@@ -101,7 +207,18 @@ function RutinaDisponible({ rutina }: { rutina: RutinaVigenteResponse }) {
         ) : (
           <ul className="lista mi-rutina-dias">
             {rutina.dias.map((dia, indice) => (
-              <li key={dia.id}><DiaEntrenamiento dia={dia} abierto={indice === 0} /></li>
+              <li key={dia.id}>
+                <DiaEntrenamiento
+                  dia={dia}
+                  abierto={indice === 0}
+                  seleccionado={diaSeleccionado === dia.id}
+                  inicio={rutina.fecha_inicio}
+                  fin={rutina.fecha_fin}
+                  onSeleccionar={(id) => setDiaSeleccionado((anterior) => anterior === id ? null : id)}
+                  onCancelar={() => setDiaSeleccionado(null)}
+                  onCargarDatos={onCargarDatos}
+                />
+              </li>
             ))}
           </ul>
         )}
@@ -110,7 +227,7 @@ function RutinaDisponible({ rutina }: { rutina: RutinaVigenteResponse }) {
   )
 }
 
-export function MiRutinaPage() {
+export function MiRutinaPage({ onCargarDatos }: MiRutinaPageProps) {
   const [consulta, setConsulta] = useState<Consulta>({ estado: 'cargando' })
   const [recarga, setRecarga] = useState(0)
 
@@ -152,7 +269,7 @@ export function MiRutinaPage() {
         consulta.rutina === null ? (
           <EmptyState message="Por ahora no tenés una rutina vigente." />
         ) : (
-          <RutinaDisponible rutina={consulta.rutina} />
+          <RutinaDisponible rutina={consulta.rutina} onCargarDatos={onCargarDatos} />
         )
       )}
     </div>

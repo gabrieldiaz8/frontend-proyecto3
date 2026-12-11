@@ -73,6 +73,9 @@
 }
 
 .mi-rutina-dia-contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
   padding: 0 1rem 1rem;
 }
 
@@ -108,4 +111,29 @@
 
 .mi-rutina-indicaciones {
   white-space: pre-wrap;
+}
+
+.mi-rutina-dia-contenido > .boton {
+  justify-self: start;
+}
+
+.mi-rutina .mi-rutina-fecha {
+  padding: 0.75rem;
+  margin: 0;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background-color: var(--color-fondo);
+}
+
+.mi-rutina-fecha input {
+  max-width: 18rem;
+  min-width: 0;
+}
+
+.mi-rutina-fecha .acciones {
+  margin-top: 0;
+}
+
+.mi-rutina-fecha-error {
+  color: var(--color-error);
 }

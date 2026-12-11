@@ -1,7 +1,7 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
 import { consultarMiRutina } from '../api/mi-rutina'
 import type { MiRutinaResponse, RutinaVigenteResponse } from '../types/api'
@@ -69,7 +69,7 @@ describe('MiRutinaPage', () => {
   it('consulta sin argumentos y muestra la rutina, sus fechas y el RIR semanal cero', async () => {
     const respuesta = pendiente()
     consultar.mockReturnValueOnce(respuesta.promesa)
-    render(<MiRutinaPage />)
+    render(<MiRutinaPage onCargarDatos={vi.fn()} />)
 
     expect(consultar.mock.calls).toEqual([[]])
     expect(screen.getByRole('heading', { name: 'Mi rutina' })).toBeVisible()
@@ -89,7 +89,7 @@ describe('MiRutinaPage', () => {
   it('conserva el orden de días y ejercicios y permite abrir o cerrar cada día', async () => {
     const user = userEvent.setup()
     consultar.mockResolvedValueOnce({ rutina })
-    const { container } = render(<MiRutinaPage />)
+    const { container } = render(<MiRutinaPage onCargarDatos={vi.fn()} />)
 
     await screen.findByText('Tren inferior')
     const [primero, segundo] = container.querySelectorAll('details')
@@ -130,7 +130,7 @@ describe('MiRutinaPage', () => {
 
   it('distingue una rutina sin días y RIR no especificado de una rutina ausente', async () => {
     consultar.mockResolvedValueOnce({ rutina: { ...rutina, descripcion: null, rir: null, dias: [] } })
-    render(<MiRutinaPage />)
+    render(<MiRutinaPage onCargarDatos={vi.fn()} />)
 
     expect(await screen.findByText('Esta rutina no tiene días de entrenamiento.')).toBeVisible()
     expect(screen.getByText('No especificado')).toBeVisible()
@@ -140,9 +140,10 @@ describe('MiRutinaPage', () => {
 
   it('muestra la ausencia de rutina como estado vacío', async () => {
     consultar.mockResolvedValueOnce({ rutina: null })
-    render(<MiRutinaPage />)
+    render(<MiRutinaPage onCargarDatos={vi.fn()} />)
 
     expect(await screen.findByText('Por ahora no tenés una rutina vigente.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Cargar datos/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -151,7 +152,7 @@ describe('MiRutinaPage', () => {
     const respuesta = pendiente()
     consultar.mockRejectedValueOnce(new ApiError(403, 'No tenés permiso.'))
     consultar.mockReturnValueOnce(respuesta.promesa)
-    render(<MiRutinaPage />)
+    render(<MiRutinaPage onCargarDatos={vi.fn()} />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No tenés permiso.')
     await user.click(screen.getByRole('button', { name: 'Reintentar' }))
@@ -166,12 +167,107 @@ describe('MiRutinaPage', () => {
     const anterior = pendiente()
     const vigente = pendiente()
     consultar.mockReturnValueOnce(anterior.promesa).mockReturnValueOnce(vigente.promesa)
-    render(<StrictMode><MiRutinaPage /></StrictMode>)
+    render(<StrictMode><MiRutinaPage onCargarDatos={vi.fn()} /></StrictMode>)
 
     await vigente.entregar({ rutina })
     await anterior.entregar({ rutina: null })
 
     expect(screen.getByRole('heading', { name: 'Fuerza y técnica' })).toBeVisible()
     expect(screen.queryByText('Por ahora no tenés una rutina vigente.')).not.toBeInTheDocument()
+  })
+})
+
+describe('selección de día y fecha', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-11T01:30:00Z'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  async function abrirSelector() {
+    const user = userEvent.setup()
+    const onCargarDatos = vi.fn()
+    consultar.mockResolvedValueOnce({ rutina })
+    render(<MiRutinaPage onCargarDatos={onCargarDatos} />)
+    await user.click(await screen.findByRole('button', { name: /Cargar datos.*Tren inferior/ }))
+    const campo = screen.getByLabelText('Fecha del entrenamiento')
+    return { user, onCargarDatos, campo }
+  }
+
+  it.each(['2026-12-09', '2026-12-01'])('envía el ID real y la fecha válida %s', async (fecha) => {
+    const { user, onCargarDatos, campo } = await abrirSelector()
+
+    expect(screen.getByRole('form', { name: /Tren inferior/ })).toBeVisible()
+    expect(screen.getByText('Sin series planificadas para esta semana.')).toBeVisible()
+    expect(campo).toHaveValue('2026-12-10')
+    expect(campo).toHaveAttribute('min', '2026-12-01')
+    expect(campo).toHaveAttribute('max', '2026-12-10')
+    expect(campo).toHaveFocus()
+
+    fireEvent.change(campo, { target: { value: fecha } })
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    expect(onCargarDatos).toHaveBeenCalledExactlyOnceWith(9, fecha)
+    expect(consultar).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['', 'Tenés que seleccionar una fecha.'],
+    ['2026-11-30', 'La fecha debe estar dentro del período de tu rutina vigente.'],
+    ['2026-12-11', 'No podés seleccionar una fecha futura.'],
+  ])('muestra el error y no continúa con la fecha %s', async (fecha, mensaje) => {
+    const { user, onCargarDatos, campo } = await abrirSelector()
+
+    fireEvent.change(campo, { target: { value: fecha } })
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(mensaje)
+    expect(campo).toHaveAttribute('aria-invalid', 'true')
+    expect(campo).toHaveFocus()
+    expect(onCargarDatos).not.toHaveBeenCalled()
+  })
+
+  it('revalida al confirmar y usa el fin de rutina si es anterior a hoy', async () => {
+    const { user, onCargarDatos, campo } = await abrirSelector()
+    vi.setSystemTime(new Date('2026-12-30T15:00:00Z'))
+
+    fireEvent.change(campo, { target: { value: '2026-12-29' } })
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    expect(campo).toHaveAttribute('max', '2026-12-28')
+    expect(screen.getByRole('alert')).toHaveTextContent('La fecha debe estar dentro del período')
+    expect(onCargarDatos).not.toHaveBeenCalled()
+
+    fireEvent.change(campo, { target: { value: '2026-12-28' } })
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(onCargarDatos).toHaveBeenCalledExactlyOnceWith(9, '2026-12-28')
+  })
+
+  it('cambia de día con un solo selector, reinicia la fecha y cancela sin navegar', async () => {
+    const { user, onCargarDatos, campo } = await abrirSelector()
+    fireEvent.change(campo, { target: { value: '2026-12-03' } })
+
+    await user.click(screen.getByText('Tren superior'))
+    const acciones = screen.getAllByRole('button', { name: /Cargar datos/ })
+    expect(acciones).toHaveLength(2)
+    await user.click(acciones[1])
+
+    expect(screen.getAllByRole('form')).toHaveLength(1)
+    expect(screen.getByRole('form', { name: /Tren superior/ })).toBeVisible()
+    expect(screen.getByLabelText('Fecha del entrenamiento')).toHaveValue('2026-12-10')
+    expect(screen.getByText('Sin series planificadas para esta semana.')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('form')).not.toBeInTheDocument()
+    expect(acciones[1]).toHaveFocus()
+    expect(onCargarDatos).not.toHaveBeenCalled()
+
+    await user.click(acciones[1])
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(onCargarDatos).toHaveBeenCalledExactlyOnceWith(5, '2026-12-10')
+    expect(consultar).toHaveBeenCalledTimes(1)
   })
 })
