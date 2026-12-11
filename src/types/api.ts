@@ -41,3 +41,101 @@ export interface Ejercicio {
 export interface ApiErrorBody {
   error: string
 }
+
+export interface EjercicioProgresionResponse {
+  ejercicio_id: number
+  nombre: string | null
+}
+
+export interface ProgresionResponse {
+  ejercicio: {
+    id: number
+    nombre: string | null
+  }
+  puntos: {
+    /** Fecha calendario en formato YYYY-MM-DD. */
+    fecha: string
+    peso_maximo: number
+  }[]
+}
+
+export interface RegistroListadoResponse {
+  id: number
+  /** Fecha calendario en formato YYYY-MM-DD. */
+  fecha: string
+  dia_nombre: string | null
+  rutina_nombre: string | null
+}
+
+export interface RegistroDetalleResponse {
+  id: number
+  /** Fecha calendario en formato YYYY-MM-DD. */
+  fecha: string
+  dia: {
+    id: number
+    nombre: string | null
+  }
+  rutina_nombre: string | null
+  observacion_general: string | null
+  ejercicios: RegistroEjercicioDetalleResponse[]
+}
+
+export interface RegistroEjercicioDetalleResponse {
+  ejercicio_rutina_id: number
+  ejercicio: {
+    id: number
+    nombre: string | null
+  }
+  observacion: string | null
+  plan: RegistroPlanCopiadoResponse | null
+  series: {
+    numero: number
+    peso: number | null
+    repeticiones: number | null
+  }[]
+}
+
+export interface RegistroPlanCopiadoResponse {
+  semana: number
+  rir: number | null
+  series: {
+    numero: number
+    repeticiones: number
+  }[]
+}
+
+export interface MiRutinaResponse {
+  rutina: RutinaVigenteResponse | null
+}
+
+export interface RutinaVigenteResponse {
+  id: number
+  nombre: string
+  descripcion: string | null
+  /** Fechas calendario en formato YYYY-MM-DD. */
+  fecha_inicio: string
+  fecha_fin: string
+  duracion_semanas: number
+  semana_actual: number
+  rir: number | null
+  dias: DiaMiRutinaResponse[]
+}
+
+export interface DiaMiRutinaResponse {
+  id: number
+  nombre: string
+  orden: number
+  ejercicios: EjercicioMiRutinaResponse[]
+}
+
+export interface EjercicioMiRutinaResponse {
+  ejercicio_rutina_id: number
+  ejercicio: Ejercicio
+  orden: number
+  descanso_segundos: number | null
+  indicaciones: string | null
+  series: {
+    numero: number
+    repeticiones: number
+  }[]
+}

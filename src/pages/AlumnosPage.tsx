@@ -66,22 +66,32 @@ export function AlumnosPage() {
 
       {estado === 'listo' && alumnos.length > 0 && (
         <ul className="lista">
-          {alumnos.map((alumno) => (
-            <li key={alumno.id} className="lista-item">
-              <Link
-                to={`/alumnos/${alumno.id}/rutinas`}
-                state={{
-                  nombreAlumno: `${alumno.nombre} ${alumno.apellido}`,
-                }}
-                className="tarjeta-enlace"
-              >
-                <span className="tarjeta-enlace-titulo">
-                  {alumno.nombre} {alumno.apellido}
-                </span>
-                <span aria-hidden="true">→</span>
-              </Link>
-            </li>
-          ))}
+          {alumnos.map(({ id, nombre, apellido }) => {
+            const nombreAlumno = `${nombre} ${apellido}`
+            const base = `/alumnos/${id}`
+
+            return (
+              <li key={id} className="lista-item">
+                <div className="tarjeta" style={{ overflowWrap: 'anywhere' }}>
+                  <span className="tarjeta-enlace-titulo">{nombreAlumno}</span>
+                  <div className="acciones">
+                    <Link to={`${base}/rutinas`} state={{ nombreAlumno }}
+                      className="boton-secundario" aria-label={`Rutinas de ${nombreAlumno}`}>
+                      Rutinas
+                    </Link>
+                    <Link to={`${base}/registros`} state={{ nombreAlumno }}
+                      className="boton-secundario" aria-label={`Registros de ${nombreAlumno}`}>
+                      Registros
+                    </Link>
+                    <Link to={`${base}/progresion`} state={{ nombreAlumno }}
+                      className="boton-secundario" aria-label={`Progresión de ${nombreAlumno}`}>
+                      Progresión
+                    </Link>
+                  </div>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
     </>

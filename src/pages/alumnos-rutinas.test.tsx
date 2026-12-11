@@ -65,7 +65,7 @@ describe('AlumnosPage (US-02)', () => {
 
     renderizar('/alumnos')
 
-    const enlaceAna = await screen.findByRole('link', { name: /Ana Pérez/ })
+    const enlaceAna = await screen.findByRole('link', { name: /Rutinas de Ana Pérez/ })
 
     expect(enlaceAna).toHaveAttribute('href', '/alumnos/1/rutinas')
     expect(screen.getByText('Luis Gómez')).toBeInTheDocument()
