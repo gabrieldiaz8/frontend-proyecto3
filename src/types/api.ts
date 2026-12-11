@@ -103,3 +103,39 @@ export interface RegistroPlanCopiadoResponse {
     repeticiones: number
   }[]
 }
+
+export interface MiRutinaResponse {
+  rutina: RutinaVigenteResponse | null
+}
+
+export interface RutinaVigenteResponse {
+  id: number
+  nombre: string
+  descripcion: string | null
+  /** Fechas calendario en formato YYYY-MM-DD. */
+  fecha_inicio: string
+  fecha_fin: string
+  duracion_semanas: number
+  semana_actual: number
+  rir: number | null
+  dias: DiaMiRutinaResponse[]
+}
+
+export interface DiaMiRutinaResponse {
+  id: number
+  nombre: string
+  orden: number
+  ejercicios: EjercicioMiRutinaResponse[]
+}
+
+export interface EjercicioMiRutinaResponse {
+  ejercicio_rutina_id: number
+  ejercicio: Ejercicio
+  orden: number
+  descanso_segundos: number | null
+  indicaciones: string | null
+  series: {
+    numero: number
+    repeticiones: number
+  }[]
+}
