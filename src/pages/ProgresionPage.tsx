@@ -1,11 +1,11 @@
-import { useEffect, useId, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useId, useState } from 'react'
+import type { ReactNode } from 'react'
 import { ApiError } from '../api/client'
 import {
   consultarProgresion,
   listarEjerciciosConPeso,
 } from '../api/progresion'
 import { EmptyState, ErrorMessage, Loading } from '../components/AsyncStates'
-import { GraficoProgresion } from '../components/GraficoProgresion'
 import type { EjercicioProgresionResponse, ProgresionResponse } from '../types/api'
 
 interface ProgresionPageProps {
@@ -17,6 +17,28 @@ type Consulta<T> =
   | { estado: 'cargando' }
   | { estado: 'error'; mensaje: string }
   | { estado: 'lista'; datos: T }
+
+const GraficoProgresion = lazy(() =>
+  import('../components/GraficoProgresion').then(({ GraficoProgresion }) => ({
+    default: GraficoProgresion,
+  })),
+)
+
+class LimiteGrafico extends Component<{ children: ReactNode }, { fallo: boolean }> {
+  state = { fallo: false }
+
+  static getDerivedStateFromError() {
+    return { fallo: true }
+  }
+
+  render() {
+    if (this.state.fallo) {
+      return <ErrorMessage message="No se pudo cargar el gráfico. Podés consultar los pesos en la tabla." />
+    }
+
+    return this.props.children
+  }
+}
 
 const pesoEnKg = new Intl.NumberFormat('es-AR', {
   style: 'unit',
@@ -86,7 +108,16 @@ function ProgresionEjercicio({
         <EmptyState message="No hay pesos registrados para este ejercicio." />
       ) : (
         <>
-          <GraficoProgresion puntos={puntos} />
+          <LimiteGrafico>
+            <Suspense fallback={
+              <section aria-label="Carga del gráfico de progresión">
+                <h3>Gráfico de progresión</h3>
+                <Loading />
+              </section>
+            }>
+              <GraficoProgresion puntos={puntos} />
+            </Suspense>
+          </LimiteGrafico>
           <div className="tabla-contenedor">
             <table className="tabla" aria-label="Peso máximo por fecha">
               <thead>

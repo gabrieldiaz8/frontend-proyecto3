@@ -1,23 +1,24 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError } from '../api/client'
 import { consultarProgresion, listarEjerciciosConPeso } from '../api/progresion'
 import type { EjercicioProgresionResponse, ProgresionResponse } from '../types/api'
-import { ProgresionPage } from './ProgresionPage'
+let ProgresionPage: typeof import('./ProgresionPage').ProgresionPage
+let ApiError: typeof import('../api/client').ApiError
 
 vi.mock('../api/progresion', () => ({
   listarEjerciciosConPeso: vi.fn(),
   consultarProgresion: vi.fn(),
 }))
 
-vi.mock('../components/GraficoProgresion', () => ({
+const moduloGrafico = {
   GraficoProgresion: ({ puntos }: { puntos: ProgresionResponse['puntos'] }) => (
     <div role="img" aria-label="Gráfico de progresión">
       {puntos.map(({ fecha }) => fecha).join(', ')}
     </div>
   ),
-}))
+}
+const importarGrafico = vi.fn<() => Promise<typeof moduloGrafico>>()
 
 const listar = vi.mocked(listarEjerciciosConPeso)
 const consultar = vi.mocked(consultarProgresion)
@@ -47,7 +48,15 @@ function respuestaPendiente<T>() {
   }
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  vi.resetModules()
+  vi.doUnmock('../components/GraficoProgresion')
+  importarGrafico.mockReset().mockResolvedValue(moduloGrafico)
+  vi.doMock('../components/GraficoProgresion', importarGrafico)
+  const pagina = await import('./ProgresionPage')
+  const cliente = await import('../api/client')
+  ProgresionPage = pagina.ProgresionPage
+  ApiError = cliente.ApiError
   listar.mockReset().mockResolvedValue(ejercicios)
   consultar.mockReset().mockResolvedValue(progreso)
 })
@@ -118,7 +127,7 @@ describe('ProgresionPage', () => {
     expect(resultados.getByRole('status')).toBeVisible()
 
     await pesos.entregar(progreso)
-    expect(resultados.getByRole('img', { name: 'Gráfico de progresión' })).toBeVisible()
+    expect(await resultados.findByRole('img', { name: 'Gráfico de progresión' })).toBeVisible()
     const tabla = resultados.getByRole('table', { name: 'Peso máximo por fecha' })
     const [, primero, segundo] = within(tabla).getAllByRole('row')
     expect(within(primero).getByText('04/12/2026')).toHaveAttribute('datetime', '2026-12-04')
@@ -158,6 +167,7 @@ describe('ProgresionPage', () => {
     expect(screen.queryByRole('img', { name: 'Gráfico de progresión' })).not.toBeInTheDocument()
     expect(listar).toHaveBeenCalledTimes(1)
     expect(consultar.mock.calls).toEqual([[8, undefined], [8, undefined]])
+    expect(importarGrafico).not.toHaveBeenCalled()
   })
 
   it('limpia los resultados al cambiar de ejercicio e ignora una respuesta anterior', async () => {
@@ -190,7 +200,7 @@ describe('ProgresionPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Ejercicio #9' })).toBeVisible()
     expect(screen.getByRole('table')).toHaveTextContent('08/12/2026')
-    expect(screen.getByRole('img', { name: 'Gráfico de progresión' })).toHaveTextContent('2026-12-08')
+    expect(await screen.findByRole('img', { name: 'Gráfico de progresión' })).toHaveTextContent('2026-12-08')
     expect(screen.queryByText('09/12/2026')).not.toBeInTheDocument()
   })
 
@@ -221,5 +231,77 @@ describe('ProgresionPage', () => {
     await primero.entregar(ejercicios)
     expect(screen.queryByRole('option', { name: 'Sentadilla' })).not.toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Remo' })).toBeInTheDocument()
+  })
+})
+
+describe('carga del gráfico de progresión', () => {
+  it('muestra la tabla con peso cero durante la espera y luego carga el gráfico sin volver a consultar', async () => {
+    const modulo = respuestaPendiente<typeof moduloGrafico>()
+    importarGrafico.mockReturnValueOnce(modulo.promesa)
+    const user = userEvent.setup()
+    render(<ProgresionPage />)
+
+    await user.selectOptions(await screen.findByRole('combobox'), '8')
+
+    const carga = await screen.findByRole('region', { name: 'Carga del gráfico de progresión' })
+    expect(within(carga).getByRole('status')).toBeVisible()
+    const tabla = screen.getByRole('table', { name: 'Peso máximo por fecha' })
+    expect(tabla).toHaveTextContent(/06\/12\/2026.*0\s*kg/)
+    expect(screen.queryByRole('img', { name: 'Gráfico de progresión' })).not.toBeInTheDocument()
+    await modulo.entregar(moduloGrafico)
+
+    expect(await screen.findByRole('img', { name: 'Gráfico de progresión' })).toBeVisible()
+    expect(tabla).toBeVisible()
+    expect(carga).not.toBeInTheDocument()
+    expect(consultar.mock.calls).toEqual([[8, undefined]])
+    expect(listar).toHaveBeenCalledTimes(1)
+    expect(importarGrafico).toHaveBeenCalledTimes(1)
+  })
+
+  it('usa los puntos del ejercicio vigente si el ejercicio cambia durante la descarga', async () => {
+    const modulo = respuestaPendiente<typeof moduloGrafico>()
+    importarGrafico.mockReturnValueOnce(modulo.promesa)
+    consultar.mockResolvedValueOnce(progreso).mockResolvedValueOnce({
+      ejercicio: { id: 4, nombre: 'Zancada' },
+      puntos: [{ fecha: '2026-12-08', peso_maximo: 5 }],
+    })
+    const user = userEvent.setup()
+    render(<ProgresionPage alumnoId={15} />)
+
+    const selector = await screen.findByRole('combobox')
+    await user.selectOptions(selector, '8')
+    expect(await screen.findByRole('region', { name: 'Carga del gráfico de progresión' })).toBeVisible()
+    await user.selectOptions(selector, '4')
+    expect(await screen.findByRole('table')).toHaveTextContent('08/12/2026')
+
+    await modulo.entregar(moduloGrafico)
+
+    const grafico = await screen.findByRole('img', { name: 'Gráfico de progresión' })
+    expect(grafico).toHaveTextContent('2026-12-08')
+    expect(grafico).not.toHaveTextContent('2026-12-04')
+    expect(consultar.mock.calls).toEqual([[8, 15], [4, 15]])
+    expect(importarGrafico).toHaveBeenCalledTimes(1)
+  })
+
+  it('mantiene la tabla y la selección aun cuando falla la descarga', async () => {
+    importarGrafico.mockRejectedValueOnce(new Error('No se pudo descargar el módulo'))
+    const user = userEvent.setup()
+    render(<ProgresionPage />, { onCaughtError: vi.fn() })
+
+    const selector = await screen.findByRole('combobox')
+    await user.selectOptions(selector, '8')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo cargar el gráfico.')
+    expect(screen.getByRole('table')).toHaveTextContent(/06\/12\/2026.*0\s*kg/)
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+
+    consultar.mockResolvedValueOnce({
+      ejercicio: { id: 4, nombre: 'Zancada' },
+      puntos: [{ fecha: '2026-12-08', peso_maximo: 5 }],
+    })
+    await user.selectOptions(selector, '4')
+    expect(await screen.findByRole('table')).toHaveTextContent('08/12/2026')
+    expect(consultar.mock.calls).toEqual([[8, undefined], [4, undefined]])
+    expect(importarGrafico).toHaveBeenCalledTimes(1)
   })
 })
