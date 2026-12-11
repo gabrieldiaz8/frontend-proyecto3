@@ -22,7 +22,39 @@ afterEach(() => {
 const marcadores = () =>
   [...screen.getByRole('region', { name: nombreGrafico }).querySelectorAll('.recharts-line-dot')]
 
+const etiquetasPeso = () =>
+  [...screen.getByRole('region', { name: nombreGrafico }).querySelectorAll('.recharts-yAxis-tick-labels text')]
+    .map((etiqueta) => etiqueta.textContent)
+
 describe('GraficoProgresion', () => {
+  it('formatea la marca superior del eje en español sin alterar pesos ni marcadores', () => {
+    const puntos = Object.freeze([
+      Object.freeze({ fecha: '2026-12-04', peso_maximo: 0 }),
+      Object.freeze({ fecha: '2026-12-07', peso_maximo: 20 }),
+      Object.freeze({ fecha: '2026-12-10', peso_maximo: 25 }),
+    ])
+    render(<GraficoProgresion puntos={puntos} />)
+
+    const etiquetas = etiquetasPeso()
+    expect(etiquetas).toEqual(['0 kg', '7 kg', '14 kg', '21 kg', '27,5 kg'])
+    const [cero, intermedio, maximo] = marcadores().map((marca) => Number(marca.getAttribute('cy')))
+    expect((cero - intermedio) / (cero - maximo)).toBeCloseTo(20 / 25)
+    expect(puntos.map(({ peso_maximo }) => peso_maximo)).toEqual([0, 20, 25])
+  })
+
+  it('mantiene distintas las etiquetas de una escala con pesos decimales pequeños', () => {
+    render(<GraficoProgresion puntos={[
+      { fecha: '2026-12-04', peso_maximo: 0 },
+      { fecha: '2026-12-07', peso_maximo: 0.000025 },
+    ]} />)
+
+    const etiquetas = etiquetasPeso()
+    expect(etiquetas).toContain('0 kg')
+    expect(etiquetas).toContain('0,0000275 kg')
+    expect(etiquetas.length).toBeGreaterThan(2)
+    expect(new Set(etiquetas).size).toBe(etiquetas.length)
+    expect(marcadores()).toHaveLength(2)
+  })
   it('no renderiza un gráfico sin puntos', () => {
     render(<GraficoProgresion puntos={[]} />)
 

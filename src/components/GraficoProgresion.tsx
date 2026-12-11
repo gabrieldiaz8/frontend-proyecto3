@@ -31,6 +31,10 @@ const pesoEnKg = new Intl.NumberFormat('es-AR', {
   maximumSignificantDigits: 21,
 })
 
+const pesoParaEje = new Intl.NumberFormat('es-AR', {
+  maximumSignificantDigits: 6,
+})
+
 export function GraficoProgresion({ puntos }: GraficoProgresionProps) {
   if (puntos.length === 0) return null
 
@@ -46,7 +50,7 @@ export function GraficoProgresion({ puntos }: GraficoProgresionProps) {
   return (
     <section aria-label="Gráfico de progresión" style={{ minWidth: 0 }}>
       <ResponsiveContainer width="100%" height={260}>
-        <LineChart data={datos} margin={{ top: 12, right: 16, bottom: 4, left: 0 }}>
+        <LineChart data={datos} margin={{ top: 12, right: 16, bottom: 4, left: 4 }}>
           <CartesianGrid stroke="var(--color-borde)" vertical={false} />
           <XAxis
             dataKey="fechaUtc"
@@ -64,7 +68,8 @@ export function GraficoProgresion({ puntos }: GraficoProgresionProps) {
           <YAxis
             domain={[0, maximo > 0 ? maximo * 1.1 : 1]}
             unit=" kg"
-            width={62}
+            tickFormatter={(peso: number) => pesoParaEje.format(peso)}
+            width="auto"
             stroke="var(--color-texto-suave)"
             tick={{ fontSize: 12 }}
           />
