@@ -1,0 +1,111 @@
+.mi-rutina {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.mi-rutina h1,
+.mi-rutina-resumen h2,
+.mi-rutina .mi-rutina-dias,
+.mi-rutina .mi-rutina-ejercicios {
+  margin: 0;
+}
+
+.mi-rutina-resumen,
+.mi-rutina-ejercicio {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.mi-rutina-resumen {
+  padding: 1rem;
+}
+
+.mi-rutina-semana {
+  margin-top: 0.25rem;
+  color: var(--color-primario);
+  font-weight: 700;
+}
+
+.mi-rutina-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  padding-top: 0.75rem;
+  margin: 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.mi-rutina-datos dt,
+.mi-rutina-secundario {
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+}
+
+.mi-rutina-datos dd {
+  margin: 0;
+}
+
+.mi-rutina .mi-rutina-dia {
+  padding: 0;
+}
+
+.mi-rutina-dia summary {
+  min-height: 44px;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+.mi-rutina-dia summary::marker {
+  color: var(--color-primario);
+}
+
+.mi-rutina-dia summary:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+.mi-rutina-dia-nombre {
+  margin-right: 0.75rem;
+  font-weight: 700;
+}
+
+.mi-rutina-dia-contenido {
+  padding: 0 1rem 1rem;
+}
+
+.mi-rutina-ejercicio {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--color-borde);
+}
+
+.mi-rutina-ejercicios li:last-child .mi-rutina-ejercicio {
+  padding-bottom: 0;
+}
+
+.mi-rutina .mi-rutina-series {
+  flex-flow: row wrap;
+  gap: 0.375rem;
+  margin: 0.25rem 0;
+}
+
+.mi-rutina-series li {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 4.25rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background-color: var(--color-fondo);
+}
+
+.mi-rutina-series span {
+  color: var(--color-texto-suave);
+  font-size: 0.8125rem;
+}
+
+.mi-rutina-indicaciones {
+  white-space: pre-wrap;
+}
