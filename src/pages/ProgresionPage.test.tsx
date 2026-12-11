@@ -11,6 +11,14 @@ vi.mock('../api/progresion', () => ({
   consultarProgresion: vi.fn(),
 }))
 
+vi.mock('../components/GraficoProgresion', () => ({
+  GraficoProgresion: ({ puntos }: { puntos: ProgresionResponse['puntos'] }) => (
+    <div role="img" aria-label="Gráfico de progresión">
+      {puntos.map(({ fecha }) => fecha).join(', ')}
+    </div>
+  ),
+}))
+
 const listar = vi.mocked(listarEjerciciosConPeso)
 const consultar = vi.mocked(consultarProgresion)
 
@@ -110,6 +118,7 @@ describe('ProgresionPage', () => {
     expect(resultados.getByRole('status')).toBeVisible()
 
     await pesos.entregar(progreso)
+    expect(resultados.getByRole('img', { name: 'Gráfico de progresión' })).toBeVisible()
     const tabla = resultados.getByRole('table', { name: 'Peso máximo por fecha' })
     const [, primero, segundo] = within(tabla).getAllByRole('row')
     expect(within(primero).getByText('04/12/2026')).toHaveAttribute('datetime', '2026-12-04')
@@ -146,6 +155,7 @@ describe('ProgresionPage', () => {
 
     expect(await screen.findByText('No hay pesos registrados para este ejercicio.')).toBeVisible()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Gráfico de progresión' })).not.toBeInTheDocument()
     expect(listar).toHaveBeenCalledTimes(1)
     expect(consultar.mock.calls).toEqual([[8, undefined], [8, undefined]])
   })
@@ -165,6 +175,7 @@ describe('ProgresionPage', () => {
 
     await user.selectOptions(selector, '4')
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Gráfico de progresión' })).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toBeVisible()
 
     await user.selectOptions(selector, '9')
@@ -179,6 +190,7 @@ describe('ProgresionPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Ejercicio #9' })).toBeVisible()
     expect(screen.getByRole('table')).toHaveTextContent('08/12/2026')
+    expect(screen.getByRole('img', { name: 'Gráfico de progresión' })).toHaveTextContent('2026-12-08')
     expect(screen.queryByText('09/12/2026')).not.toBeInTheDocument()
   })
 
@@ -191,6 +203,7 @@ describe('ProgresionPage', () => {
     rerender(<ProgresionPage alumnoId={20} />)
 
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Gráfico de progresión' })).not.toBeInTheDocument()
     expect(await screen.findByRole('combobox')).toHaveValue('')
     expect(listar.mock.calls).toEqual([[15], [20]])
     expect(consultar.mock.calls).toEqual([[8, 15]])

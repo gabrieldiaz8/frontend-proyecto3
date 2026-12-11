@@ -5,6 +5,7 @@ import {
   listarEjerciciosConPeso,
 } from '../api/progresion'
 import { EmptyState, ErrorMessage, Loading } from '../components/AsyncStates'
+import { GraficoProgresion } from '../components/GraficoProgresion'
 import type { EjercicioProgresionResponse, ProgresionResponse } from '../types/api'
 
 interface ProgresionPageProps {
@@ -84,29 +85,32 @@ function ProgresionEjercicio({
       {puntos.length === 0 ? (
         <EmptyState message="No hay pesos registrados para este ejercicio." />
       ) : (
-        <div className="tabla-contenedor">
-          <table className="tabla" aria-label="Peso máximo por fecha">
-            <thead>
-              <tr>
-                <th scope="col">Fecha</th>
-                <th scope="col">Peso máximo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {puntos.map(({ fecha, peso_maximo }) => {
-                const [anio, mes, dia] = fecha.split('-')
-                return (
-                  <tr key={fecha}>
-                    <td>
-                      <time dateTime={fecha}>{`${dia}/${mes}/${anio}`}</time>
-                    </td>
-                    <td>{pesoEnKg.format(peso_maximo)}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <GraficoProgresion puntos={puntos} />
+          <div className="tabla-contenedor">
+            <table className="tabla" aria-label="Peso máximo por fecha">
+              <thead>
+                <tr>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Peso máximo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {puntos.map(({ fecha, peso_maximo }) => {
+                  const [anio, mes, dia] = fecha.split('-')
+                  return (
+                    <tr key={fecha}>
+                      <td>
+                        <time dateTime={fecha}>{`${dia}/${mes}/${anio}`}</time>
+                      </td>
+                      <td>{pesoEnKg.format(peso_maximo)}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </>
   )
