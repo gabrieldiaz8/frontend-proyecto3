@@ -66,3 +66,40 @@ export interface RegistroListadoResponse {
   dia_nombre: string | null
   rutina_nombre: string | null
 }
+
+export interface RegistroDetalleResponse {
+  id: number
+  /** Fecha calendario en formato YYYY-MM-DD. */
+  fecha: string
+  dia: {
+    id: number
+    nombre: string | null
+  }
+  rutina_nombre: string | null
+  observacion_general: string | null
+  ejercicios: RegistroEjercicioDetalleResponse[]
+}
+
+export interface RegistroEjercicioDetalleResponse {
+  ejercicio_rutina_id: number
+  ejercicio: {
+    id: number
+    nombre: string | null
+  }
+  observacion: string | null
+  plan: RegistroPlanCopiadoResponse | null
+  series: {
+    numero: number
+    peso: number | null
+    repeticiones: number | null
+  }[]
+}
+
+export interface RegistroPlanCopiadoResponse {
+  semana: number
+  rir: number | null
+  series: {
+    numero: number
+    repeticiones: number
+  }[]
+}

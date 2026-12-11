@@ -1,4 +1,4 @@
-import type { RegistroListadoResponse } from '../types/api'
+import type { RegistroDetalleResponse, RegistroListadoResponse } from '../types/api'
 import { apiFetch } from './client'
 
 export function listarRegistros(alumnoId?: number): Promise<RegistroListadoResponse[]> {
@@ -9,4 +9,8 @@ export function listarRegistros(alumnoId?: number): Promise<RegistroListadoRespo
 
   const parametros = new URLSearchParams({ alumno_id: String(alumnoId) })
   return apiFetch<RegistroListadoResponse[]>(`${ruta}?${parametros}`)
+}
+
+export function obtenerDetalleRegistro(registroId: number): Promise<RegistroDetalleResponse> {
+  return apiFetch<RegistroDetalleResponse>(`/registros/${registroId}`)
 }
