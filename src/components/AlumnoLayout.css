@@ -1,0 +1,117 @@
+.alumno-layout {
+  display: grid;
+  grid-template-areas: 'encabezado' 'contenido' 'navegacion';
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.alumno-encabezado {
+  grid-area: encabezado;
+  background-color: var(--color-superficie);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.alumno-encabezado-interior {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  max-width: 960px;
+  margin-inline: auto;
+  padding: 1rem;
+}
+
+.alumno-sesion {
+  min-width: 0;
+}
+
+.alumno-sesion .usuario-nombre {
+  overflow-wrap: anywhere;
+}
+
+.alumno-contenido {
+  grid-area: contenido;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.alumno-contenido:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: -2px;
+}
+
+.alumno-navegacion {
+  grid-area: navegacion;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background-color: var(--color-superficie);
+  border-top: 1px solid var(--color-borde);
+}
+
+.alumno-destinos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  max-width: 960px;
+  padding: 0.375rem 0.75rem;
+  margin: 0 auto;
+  list-style: none;
+}
+
+.alumno-enlace {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.375rem 0.25rem;
+  border-radius: var(--radio);
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.alumno-enlace:hover {
+  color: var(--color-texto);
+}
+
+.alumno-enlace[aria-current='page'] {
+  color: var(--color-primario);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+@media (min-width: 640px) {
+  .alumno-layout {
+    grid-template-areas: 'encabezado' 'navegacion' 'contenido';
+    height: auto;
+    min-height: 100svh;
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .alumno-encabezado-interior {
+    padding-inline: 1.5rem;
+  }
+
+  .alumno-contenido {
+    overflow-y: visible;
+  }
+
+  .alumno-navegacion {
+    padding-bottom: 0;
+    border-top: 0;
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .alumno-destinos {
+    display: flex;
+    gap: 0.75rem;
+    padding-inline: 1.5rem;
+  }
+
+  .alumno-enlace {
+    padding-inline: 0.75rem;
+  }
+}
