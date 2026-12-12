@@ -74,7 +74,10 @@ export async function apiFetch<T>(
   if (!respuesta.ok) {
     const mensaje = await leerMensajeDeError(respuesta)
 
-    if (respuesta.status === 401 && !esRutaPublica(path)) {
+    if (
+      respuesta.status === 401 && !esRutaPublica(path) &&
+      token !== null && token === getToken()
+    ) {
       clearSession()
       notifySessionExpired()
     }

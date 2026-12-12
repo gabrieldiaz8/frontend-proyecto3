@@ -113,6 +113,34 @@ describe('apiFetch', () => {
     window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, manejador)
   })
 
+  it('conserva la sesión nueva cuando una solicitud anterior recibe un 401 tardío', async () => {
+    sesionDePrueba()
+    let resolver!: (respuesta: Response) => void
+    const promise = new Promise<Response>((resolve) => { resolver = resolve })
+    fetchMock.mockReturnValueOnce(promise)
+    const manejador = vi.fn()
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, manejador)
+
+    try {
+      const solicitudAnterior = apiFetch('/alumnos')
+      expect(new Headers(initDeLaLlamada().headers).get('Authorization')).toBe('Bearer token-123')
+      const sesionNueva = {
+        token: 'token-sesion-nueva',
+        rol: 'ENTRENADOR',
+        usuario: { id: 2, nombre: 'Luis', apellido: 'Gómez' },
+      } as const
+      setSession(sesionNueva)
+      resolver(respuestaMock(401, { error: 'No autenticado.' }))
+
+      await expect(solicitudAnterior).rejects.toMatchObject({ status: 401 })
+      expect(getToken()).toBe(sesionNueva.token)
+      expect(getUsuario()).toEqual(sesionNueva.usuario)
+      expect(manejador).not.toHaveBeenCalled()
+    } finally {
+      window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, manejador)
+    }
+  })
+
   it('en un 401 de /auth/login no limpia sesión ni dispara el evento', async () => {
     sesionDePrueba()
     const manejador = vi.fn()
