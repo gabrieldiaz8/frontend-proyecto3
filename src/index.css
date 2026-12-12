@@ -115,6 +115,9 @@ img {
 }
 
 .nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--color-texto-suave);
   text-decoration: none;
   padding: 0.35rem 0;
