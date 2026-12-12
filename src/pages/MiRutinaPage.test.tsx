@@ -66,6 +66,28 @@ beforeEach(() => {
 })
 
 describe('MiRutinaPage', () => {
+  it('deshabilita Cargar datos y explica su indisponibilidad sin iniciar el registro', async () => {
+    const user = userEvent.setup()
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({}))
+    try {
+      consultar.mockResolvedValueOnce({ rutina })
+      render(<MiRutinaPage />)
+
+      const accion = await screen.findByRole('button', { name: 'Cargar datos · Tren inferior' })
+      const aviso = 'La carga de entrenamientos todavía no está disponible.'
+      expect(accion).toBeDisabled()
+      expect(accion).toHaveAccessibleDescription(aviso)
+      expect(document.getElementById(accion.getAttribute('aria-describedby') ?? '')).toBeVisible()
+
+      await user.click(accion)
+      expect(screen.queryByRole('form')).not.toBeInTheDocument()
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(consultar).toHaveBeenCalledTimes(1)
+    } finally {
+      fetchMock.mockRestore()
+    }
+  })
+
   it('consulta sin argumentos y muestra la rutina, sus fechas y el RIR semanal cero', async () => {
     const respuesta = pendiente()
     consultar.mockReturnValueOnce(respuesta.promesa)

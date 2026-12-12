@@ -1,11 +1,15 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireRole, SinAcceso } from './auth/RequireRole'
 import { useSession } from './auth/SessionContext'
+import { AlumnoLayout } from './components/AlumnoLayout'
 import { Layout } from './components/Layout'
 import { AlumnosPage } from './pages/AlumnosPage'
 import { CrearCuentaPage } from './pages/CrearCuentaPage'
 import { EjerciciosPage } from './pages/EjerciciosPage'
 import { LoginPage } from './pages/LoginPage'
+import { MiRutinaPage } from './pages/MiRutinaPage'
+import { ProgresionPage } from './pages/ProgresionPage'
+import { RutaDetalleMiRegistro, RutaMisRegistros } from './pages/rutas-seguimiento-alumno'
 import {
   RutaDetalleRegistroAlumno,
   RutaProgresionAlumno,
@@ -22,6 +26,10 @@ function Inicio() {
 
   if (rol === 'ENTRENADOR') {
     return <Navigate to="/alumnos" replace />
+  }
+
+  if (rol === 'ALUMNO') {
+    return <Navigate to="/mi-rutina" replace />
   }
 
   return <SinAcceso />
@@ -46,6 +54,19 @@ function App() {
         <Route path="alumnos/:id/registros/:registroId" element={<RutaDetalleRegistroAlumno />} />
         <Route path="alumnos/:id/progresion" element={<RutaProgresionAlumno />} />
         <Route path="ejercicios" element={<EjerciciosPage />} />
+      </Route>
+
+      <Route
+        element={
+          <RequireRole roles={['ALUMNO']}>
+            <AlumnoLayout />
+          </RequireRole>
+        }
+      >
+        <Route path="mi-rutina" element={<MiRutinaPage />} />
+        <Route path="mis-registros" element={<RutaMisRegistros />} />
+        <Route path="mis-registros/:registroId" element={<RutaDetalleMiRegistro />} />
+        <Route path="mi-progresion" element={<ProgresionPage />} />
       </Route>
 
       <Route path="/" element={<Inicio />} />
