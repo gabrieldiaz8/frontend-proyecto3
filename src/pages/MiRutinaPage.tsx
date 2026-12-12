@@ -12,7 +12,7 @@ import { hoyCalendario, validarFechaRegistro } from './fecha-registro'
 import './MiRutinaPage.css'
 
 interface MiRutinaPageProps {
-  onCargarDatos: (diaId: number, fecha: string) => void
+  onCargarDatos?: (diaId: number, fecha: string) => void
 }
 
 type Consulta =
@@ -126,6 +126,7 @@ function DiaEntrenamiento({
   onCargarDatos: MiRutinaPageProps['onCargarDatos']
 }) {
   const accion = useRef<HTMLButtonElement>(null)
+  const aviso = useId()
   const cantidad = dia.ejercicios.length
 
   return (
@@ -141,13 +142,18 @@ function DiaEntrenamiento({
           ref={accion}
           type="button"
           className="boton"
+          disabled={!onCargarDatos}
           aria-label={`Cargar datos · ${dia.nombre}`}
-          aria-expanded={seleccionado}
+          aria-expanded={onCargarDatos ? seleccionado : undefined}
+          aria-describedby={onCargarDatos ? undefined : aviso}
           onClick={() => onSeleccionar(dia.id)}
         >
           Cargar datos
         </button>
-        {seleccionado && (
+        {!onCargarDatos && (
+          <p id={aviso}>La carga de entrenamientos todavía no está disponible.</p>
+        )}
+        {seleccionado && onCargarDatos && (
           <SelectorFecha
             dia={dia}
             inicio={inicio}
