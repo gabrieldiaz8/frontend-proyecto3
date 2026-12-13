@@ -2,21 +2,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { ProgresionPage } from './ProgresionPage'
 import { RegistroDetallePage } from './RegistroDetallePage'
 import { RegistrosPage } from './RegistrosPage'
-
-function leerId(valor: string | undefined): number | null {
-  if (!valor || /[^0-9]/.test(valor)) return null
-  const id = Number(valor)
-  return Number.isSafeInteger(id) && id > 0 ? id : null
-}
-
-function useNombreAlumno(): string | undefined {
-  const { state } = useLocation()
-  const contexto: unknown = state
-  if (contexto && typeof contexto === 'object' && 'nombreAlumno' in contexto) {
-    const { nombreAlumno } = contexto
-    if (typeof nombreAlumno === 'string') return nombreAlumno
-  }
-}
+import { leerId, leerNombreAlumno } from './parametros-ruta'
 
 function IdentificadorInvalido({ historial }: { historial?: string }) {
   return (
@@ -29,8 +15,9 @@ function IdentificadorInvalido({ historial }: { historial?: string }) {
 
 export function RutaRegistrosAlumno() {
   const { id } = useParams()
+  const { state } = useLocation()
   const alumnoId = leerId(id)
-  const nombreAlumno = useNombreAlumno()
+  const nombreAlumno = leerNombreAlumno(state)
   if (alumnoId === null) return <IdentificadorInvalido />
 
   return (
@@ -56,8 +43,9 @@ export function RutaDetalleRegistroAlumno() {
 
 export function RutaProgresionAlumno() {
   const { id } = useParams()
+  const { state } = useLocation()
   const alumnoId = leerId(id)
-  const nombreAlumno = useNombreAlumno()
+  const nombreAlumno = leerNombreAlumno(state)
   if (alumnoId === null) return <IdentificadorInvalido />
 
   return <ProgresionPage alumnoId={alumnoId} nombreAlumno={nombreAlumno} />

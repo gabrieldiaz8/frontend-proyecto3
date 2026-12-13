@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { RegistroDetallePage } from './RegistroDetallePage'
 import { RegistrosPage } from './RegistrosPage'
+import { leerId } from './parametros-ruta'
 
 const HISTORIAL = '/mis-registros'
 
@@ -10,9 +11,9 @@ export function RutaMisRegistros() {
 
 export function RutaDetalleMiRegistro() {
   const { registroId: parametro } = useParams()
-  const registroId = parametro && !/[^0-9]/.test(parametro) ? Number(parametro) : NaN
+  const registroId = leerId(parametro)
 
-  if (!Number.isSafeInteger(registroId) || registroId <= 0) {
+  if (registroId === null) {
     return (
       <>
         <h1 role="alert">El identificador del registro no es válido.</h1>
