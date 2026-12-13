@@ -1,11 +1,12 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { SessionProvider } from '../auth/SessionContext'
 import { getToken, setSession } from '../auth/session'
 import type { RegistroDetalleResponse, Rol, RutinaVigenteResponse } from '../types/api'
+import type { RegistroAbiertoResponse } from '../types/registro-entrenamiento'
 
 vi.mock('../components/GraficoProgresion', () => ({ GraficoProgresion: () => null }))
 
@@ -37,11 +38,23 @@ const resumen = {
   rutina_nombre: detalle.rutina_nombre,
 }
 
-function iniciar(ruta: string, rol: Rol | null = 'ALUMNO') {
+function RutaActual({ historial }: { historial: boolean }) {
+  const { pathname, search } = useLocation()
+  const navegar = useNavigate()
+  return (
+    <>
+      <output data-testid="ruta-actual">{pathname}{search}</output>
+      {historial && <button onClick={() => navegar(-1)}>Retroceder en la prueba</button>}
+    </>
+  )
+}
+
+function iniciar(ruta: string, rol: Rol | null = 'ALUMNO', anteriores: string[] = []) {
   if (rol !== null) setSession({ rol, token: 'token-de-prueba', usuario })
-  render(
-    <MemoryRouter initialEntries={[ruta]}>
+  return render(
+    <MemoryRouter initialEntries={[...anteriores, ruta]}>
       <SessionProvider><App /></SessionProvider>
+      <RutaActual historial={anteriores.length > 0} />
     </MemoryRouter>,
   )
 }
@@ -55,10 +68,11 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 describe('rutas del alumno', () => {
-  it.each(['/', '/mi-rutina', '/mis-registros', '/mis-registros/82', '/mi-progresion'])(
+  it.each(['/', '/mi-rutina', '/mis-registros', '/mis-registros/82', '/mi-progresion', '/registro/7'])(
     'redirige a ingreso sin sesión desde %s',
     (ruta) => {
       iniciar(ruta, null)
@@ -75,7 +89,7 @@ describe('rutas del alumno', () => {
     expect(solicitudes()).toEqual(['/api/alumnos'])
   })
 
-  it.each(['/mi-rutina', '/mis-registros', '/mis-registros/82', '/mi-progresion'])(
+  it.each(['/mi-rutina', '/mis-registros', '/mis-registros/82', '/mi-progresion', '/registro/7'])(
     'impide al entrenador acceder a %s',
     (ruta) => {
       iniciar(ruta, 'ENTRENADOR')
@@ -98,9 +112,7 @@ describe('rutas del alumno', () => {
     expect(await screen.findByRole('heading', { name: 'Fuerza' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Mi rutina' })).toHaveAttribute('aria-current', 'page')
     const cargar = screen.getByRole('button', { name: 'Cargar datos · Tren inferior' })
-    expect(cargar).toBeDisabled()
-    await user.click(cargar)
-    expect(screen.queryByRole('form')).not.toBeInTheDocument()
+    expect(cargar).toBeEnabled()
     expect(solicitudes()).toEqual(['/api/mi-rutina'])
 
     await user.click(screen.getByRole('button', { name: 'Salir' }))
@@ -210,4 +222,92 @@ describe('rutas del alumno', () => {
       '/api/progresion/ejercicios', '/api/progresion?ejercicio_id=8', '/api/progresion?ejercicio_id=9',
     ])
   })
+})
+
+function apertura(diaId: number, fecha: string, observacion: string | null = null): RegistroAbiertoResponse {
+  return {
+    registro_id: observacion === null ? null : 82,
+    dia: { id: diaId, nombre: 'Día de prueba' },
+    fecha,
+    observacion_general: observacion,
+    ejercicios: [],
+  }
+}
+
+describe('integración de Mi rutina con Registro', () => {
+  it.each(['2026-12-10', '2026-12-04'])('navega al formulario real con el día y la fecha %s', async (fecha) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-11T01:30:00Z'))
+    const user = userEvent.setup()
+    fetchMock.mockResolvedValueOnce(Response.json({ rutina }))
+      .mockResolvedValueOnce(Response.json(apertura(7, fecha)))
+      .mockResolvedValueOnce(Response.json({ registro_id: 82, creado: true, ejercicios_omitidos: [] }))
+    iniciar('/mi-rutina')
+
+    const cargar = await screen.findByRole('button', { name: 'Cargar datos · Tren inferior' })
+    expect(cargar).toBeEnabled()
+    await user.click(cargar)
+    const campo = screen.getByLabelText('Fecha del entrenamiento')
+    expect(campo).toHaveValue('2026-12-10')
+    if (fecha !== '2026-12-10') fireEvent.change(campo, { target: { value: fecha } })
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    expect(await screen.findByRole('button', { name: 'Guardar registro' })).toBeVisible()
+    expect(screen.getByTestId('ruta-actual')).toHaveTextContent(`/registro/7?fecha=${fecha}`)
+    expect(screen.getByRole('navigation', { name: 'Principal' })).toBeVisible()
+    expect(solicitudes()).toEqual(['/api/mi-rutina', `/api/registros/abrir?dia_id=7&fecha=${fecha}`])
+
+    await user.click(screen.getByRole('button', { name: 'Guardar registro' }))
+    expect(await screen.findByText('Registro #82 guardado.')).toBeVisible()
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/registros', expect.objectContaining({
+      method: 'PUT',
+      body: expect.stringContaining(`"fecha":"${fecha}"`),
+    }))
+  })
+
+  it.each(['/registro/7', '/registro/7?fecha=2024-02-29'])('abre por URL directa y vuelve a abrir al remontar %s', async (ruta) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-11T01:30:00Z'))
+    const fecha = ruta.includes('?') ? '2024-02-29' : '2026-12-10'
+    fetchMock.mockImplementation(async () => Response.json(apertura(7, fecha, 'Registro existente')))
+    const primera = iniciar(ruta)
+    expect(await screen.findByDisplayValue('Registro existente')).toBeVisible()
+    primera.unmount()
+    iniciar(ruta)
+    expect(await screen.findByDisplayValue('Registro existente')).toBeVisible()
+    expect(solicitudes()).toEqual(Array(2).fill(`/api/registros/abrir?dia_id=7&fecha=${fecha}`))
+  })
+
+  it.each(['/registro/2147483648', '/registro/1e3', '/registro/7?fecha=', '/registro/7?fecha=2026-02-30'])(
+    'presenta un error sin abrir el formulario en %s',
+    (ruta) => {
+      iniciar(ruta)
+      expect(screen.getByRole('alert')).toHaveTextContent('Revisá el día de entrenamiento y la fecha.')
+      expect(screen.queryByRole('button', { name: 'Guardar registro' })).not.toBeInTheDocument()
+      expect(fetchMock).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([[8, '2026-12-10'], [7, '2026-12-04']])(
+    'reinicia el formulario al cambiar a día %i y fecha %s',
+    async (diaId, fecha) => {
+      const user = userEvent.setup()
+      let resolver!: (respuesta: Response) => void
+      const siguiente = new Promise<Response>((resolve) => { resolver = resolve })
+      fetchMock.mockResolvedValueOnce(Response.json(apertura(7, '2026-12-10', 'Observación anterior')))
+        .mockReturnValueOnce(siguiente)
+      iniciar('/registro/7?fecha=2026-12-10', 'ALUMNO', [`/registro/${diaId}?fecha=${fecha}`])
+      expect(await screen.findByDisplayValue('Observación anterior')).toBeVisible()
+
+      await user.click(screen.getByRole('button', { name: 'Retroceder en la prueba' }))
+      expect(screen.queryByDisplayValue('Observación anterior')).not.toBeInTheDocument()
+      expect(screen.getByText('Cargando...')).toBeVisible()
+      resolver(Response.json(apertura(diaId, fecha, 'Observación del nuevo registro')))
+      expect(await screen.findByDisplayValue('Observación del nuevo registro')).toBeVisible()
+      expect(solicitudes()).toEqual([
+        '/api/registros/abrir?dia_id=7&fecha=2026-12-10',
+        `/api/registros/abrir?dia_id=${diaId}&fecha=${fecha}`,
+      ])
+    },
+  )
 })
