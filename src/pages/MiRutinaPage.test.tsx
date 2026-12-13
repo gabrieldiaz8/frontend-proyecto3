@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
 import { consultarMiRutina } from '../api/mi-rutina'
+import { rutaRegistroEntrenamiento } from './parametros-registro'
 import type { MiRutinaResponse, RutinaVigenteResponse } from '../types/api'
 import { MiRutinaPage } from './MiRutinaPage'
 
@@ -211,7 +212,7 @@ describe('selección de día y fecha', () => {
 
   async function abrirSelector() {
     const user = userEvent.setup()
-    const onCargarDatos = vi.fn()
+    const onCargarDatos = vi.fn(rutaRegistroEntrenamiento)
     consultar.mockResolvedValueOnce({ rutina })
     render(<MiRutinaPage onCargarDatos={onCargarDatos} />)
     await user.click(await screen.findByRole('button', { name: /Cargar datos.*Tren inferior/ }))
@@ -233,6 +234,7 @@ describe('selección de día y fecha', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     expect(onCargarDatos).toHaveBeenCalledExactlyOnceWith(9, fecha)
+    expect(onCargarDatos).toHaveReturnedWith(`/registro/9?fecha=${fecha}`)
     expect(consultar).toHaveBeenCalledTimes(1)
   })
 
@@ -290,6 +292,7 @@ describe('selección de día y fecha', () => {
     await user.click(acciones[1])
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(onCargarDatos).toHaveBeenCalledExactlyOnceWith(5, '2026-12-10')
+    expect(onCargarDatos).toHaveReturnedWith('/registro/5?fecha=2026-12-10')
     expect(consultar).toHaveBeenCalledTimes(1)
   })
 })
