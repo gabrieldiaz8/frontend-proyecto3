@@ -7,6 +7,7 @@ import {
   Loading,
 } from '../components/AsyncStates'
 import type { Rutina, SituacionRutina } from '../types/api'
+import './RutinasPage.css'
 
 type Estado = 'cargando' | 'listo' | 'error'
 
@@ -100,6 +101,13 @@ export function RutinasPage() {
           }}
         >
           Volver a mis alumnos
+        </Link>
+        <Link
+          to={`/alumnos/${id}/rutinas/nueva`}
+          state={{ nombreAlumno }}
+          className="boton rutinas-nueva"
+        >
+          Nueva rutina
         </Link>
       </div>
 

@@ -139,3 +139,16 @@ export interface EjercicioMiRutinaResponse {
     repeticiones: number
   }[]
 }
+
+/** Cuerpo de POST /rutinas (US-05). El entrenador sale del token. */
+export interface CrearRutinaRequest {
+  alumno_id: number
+  nombre: string
+  descripcion?: string
+  duracion_semanas: number
+}
+
+export interface CrearRutinaResponse {
+  id: number
+  situacion: 'BORRADOR'
+}
