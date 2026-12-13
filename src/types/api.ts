@@ -32,6 +32,25 @@ export interface Rutina {
   fecha_fin: string | null
 }
 
+export interface DuracionRutinaResponse {
+  duracion_semanas: number
+}
+
+export interface PropuestaFechaInicioResponse {
+  fecha_inicio: string
+}
+
+export interface PublicarRutinaRequest {
+  fecha_inicio?: string
+}
+
+export interface PublicarRutinaResponse {
+  id: number
+  situacion: Extract<SituacionRutina, 'FUTURA' | 'VIGENTE'>
+  fecha_inicio: string
+  fecha_fin: string
+}
+
 export interface Ejercicio {
   id: number
   nombre: string
