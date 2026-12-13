@@ -14,6 +14,7 @@ const respuestaMock = (status: number, body?: unknown): Response =>
     ok: status >= 200 && status < 300,
     status,
     json: vi.fn().mockResolvedValue(body),
+    text: vi.fn().mockResolvedValue(body === undefined ? '' : JSON.stringify(body)),
   }) as unknown as Response
 
 const sesionDePrueba = () =>
@@ -176,6 +177,14 @@ describe('apiFetch', () => {
       undefined,
     )
     expect(json).not.toHaveBeenCalled()
+  })
+
+  it('devuelve undefined en un 200 sin cuerpo', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }))
+
+    await expect(
+      apiFetch('/rutinas/12/dias/5', { method: 'PATCH', body: { orden: 2 } }),
+    ).resolves.toBeUndefined()
   })
 })
 
