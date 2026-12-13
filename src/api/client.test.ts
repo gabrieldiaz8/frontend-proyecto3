@@ -3,6 +3,7 @@ import {
   AUTH_UNAUTHORIZED_EVENT,
   getToken,
   getUsuario,
+  leerSesionPersistida,
   setSession,
 } from '../auth/session'
 import { ApiError, apiFetch } from './client'
@@ -163,6 +164,31 @@ describe('apiFetch', () => {
     expect(getToken()).toBe('token-123')
     expect(manejador).not.toHaveBeenCalled()
     window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, manejador)
+  })
+
+  it('devuelve un 401 de /cuentas sin invalidar la sesión previa', async () => {
+    sesionDePrueba()
+    const sesionPrevia = leerSesionPersistida()
+    const manejador = vi.fn()
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, manejador)
+    fetchMock.mockResolvedValueOnce(
+      respuestaMock(401, { error: 'No se pudo crear la cuenta.' }),
+    )
+
+    try {
+      const operacion = apiFetch('/cuentas', { method: 'POST', body: {} })
+      await expect(operacion).rejects.toBeInstanceOf(ApiError)
+      await expect(operacion).rejects.toMatchObject({
+        status: 401,
+        message: 'No se pudo crear la cuenta.',
+      })
+
+      expect(sesionPrevia).not.toBeNull()
+      expect(leerSesionPersistida()).toEqual(sesionPrevia)
+      expect(manejador).not.toHaveBeenCalled()
+    } finally {
+      window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, manejador)
+    }
   })
 
   it('maneja 204 sin intentar parsear JSON', async () => {

@@ -7,7 +7,7 @@ import { AlumnosPage } from './pages/AlumnosPage'
 import { CrearCuentaPage } from './pages/CrearCuentaPage'
 import { EjerciciosPage } from './pages/EjerciciosPage'
 import { LoginPage } from './pages/LoginPage'
-import { MiRutinaPage } from './pages/MiRutinaPage'
+import { RutaMiRutina, RutaRegistroEntrenamiento } from './pages/rutas-registro-alumno'
 import { ProgresionPage } from './pages/ProgresionPage'
 import { RutaEditorRutina, RutaNuevaRutina } from './pages/rutas-rutinas-entrenador'
 import { RutaDetalleMiRegistro, RutaMisRegistros } from './pages/rutas-seguimiento-alumno'
@@ -66,7 +66,8 @@ function App() {
           </RequireRole>
         }
       >
-        <Route path="mi-rutina" element={<MiRutinaPage />} />
+        <Route path="mi-rutina" element={<RutaMiRutina />} />
+        <Route path="registro/:diaId" element={<RutaRegistroEntrenamiento />} />
         <Route path="mis-registros" element={<RutaMisRegistros />} />
         <Route path="mis-registros/:registroId" element={<RutaDetalleMiRegistro />} />
         <Route path="mi-progresion" element={<ProgresionPage />} />
