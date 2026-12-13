@@ -1,0 +1,6 @@
+/* Enlace "Nueva rutina" (US-05) con el aspecto de .boton. */
+.rutinas-nueva {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}

@@ -9,6 +9,7 @@ import { EjerciciosPage } from './pages/EjerciciosPage'
 import { LoginPage } from './pages/LoginPage'
 import { MiRutinaPage } from './pages/MiRutinaPage'
 import { ProgresionPage } from './pages/ProgresionPage'
+import { RutaNuevaRutina } from './pages/rutas-rutinas-entrenador'
 import { RutaDetalleMiRegistro, RutaMisRegistros } from './pages/rutas-seguimiento-alumno'
 import {
   RutaDetalleRegistroAlumno,
@@ -50,6 +51,7 @@ function App() {
       >
         <Route path="alumnos" element={<AlumnosPage />} />
         <Route path="alumnos/:id/rutinas" element={<RutinasPage />} />
+        <Route path="alumnos/:id/rutinas/nueva" element={<RutaNuevaRutina />} />
         <Route path="alumnos/:id/registros" element={<RutaRegistrosAlumno />} />
         <Route path="alumnos/:id/registros/:registroId" element={<RutaDetalleRegistroAlumno />} />
         <Route path="alumnos/:id/progresion" element={<RutaProgresionAlumno />} />
