@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ApiError, apiFetch } from '../api/client'
+import { EliminarRutinaButton } from './EliminarRutinaButton'
 import {
   EmptyState,
   ErrorMessage,
@@ -88,6 +89,10 @@ export function RutinasPage() {
     setRecarga((valor) => valor + 1)
   }
 
+  const quitarRutina = (rutinaId: number) => {
+    setRutinas((actuales) => actuales.filter((rutina) => rutina.id !== rutinaId))
+  }
+
   return (
     <>
       <div className="acciones">
@@ -152,6 +157,13 @@ export function RutinasPage() {
                   <p className="tarjeta-enlace-detalle">
                     {formatearFechas(rutina)}
                   </p>
+                  {rutina.situacion === 'BORRADOR' && (
+                    <EliminarRutinaButton
+                      rutinaId={rutina.id}
+                      nombreRutina={rutina.nombre}
+                      onEliminada={quitarRutina}
+                    />
+                  )}
                 </div>
               </li>
             )
