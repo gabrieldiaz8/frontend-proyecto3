@@ -25,6 +25,7 @@ const respuesta = (status: number, cuerpo?: unknown): Response =>
     ok: status >= 200 && status < 300,
     status,
     json: vi.fn().mockResolvedValue(cuerpo),
+    text: vi.fn().mockResolvedValue(cuerpo === undefined ? '' : JSON.stringify(cuerpo)),
   }) as unknown as Response
 
 let fetchMock: ReturnType<typeof vi.fn>

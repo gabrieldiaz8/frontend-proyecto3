@@ -1,10 +1,17 @@
 import type {
+  ActualizarDiaRequest,
+  ActualizarEjercicioRutinaRequest,
+  AgregarEjercicioRequest,
+  AgregarEjercicioResponse,
+  CrearDiaRequest,
+  CrearDiaResponse,
   CrearRutinaRequest,
   CrearRutinaResponse,
   DuracionRutinaResponse,
   PropuestaFechaInicioResponse,
   PublicarRutinaRequest,
   PublicarRutinaResponse,
+  RutinaCompletaResponse,
 } from '../types/api'
 import { apiFetch } from './client'
 
@@ -37,5 +44,53 @@ export function publicarRutina(
   return apiFetch<PublicarRutinaResponse>(`/rutinas/${rutinaId}/publicar`, {
     method: 'POST',
     body: datos,
+  })
+}
+
+export function obtenerRutina(rutinaId: number): Promise<RutinaCompletaResponse> {
+  return apiFetch<RutinaCompletaResponse>(`/rutinas/${rutinaId}`)
+}
+
+export function agregarDia(rutinaId: number, datos: CrearDiaRequest): Promise<CrearDiaResponse> {
+  return apiFetch<CrearDiaResponse>(`/rutinas/${rutinaId}/dias`, { method: 'POST', body: datos })
+}
+
+export function actualizarDia(
+  rutinaId: number,
+  diaId: number,
+  datos: ActualizarDiaRequest,
+): Promise<void> {
+  return apiFetch<void>(`/rutinas/${rutinaId}/dias/${diaId}`, { method: 'PATCH', body: datos })
+}
+
+export function quitarDia(rutinaId: number, diaId: number): Promise<void> {
+  return apiFetch<void>(`/rutinas/${rutinaId}/dias/${diaId}`, { method: 'DELETE' })
+}
+
+export function agregarEjercicio(
+  rutinaId: number,
+  diaId: number,
+  datos: AgregarEjercicioRequest,
+): Promise<AgregarEjercicioResponse> {
+  return apiFetch<AgregarEjercicioResponse>(`/rutinas/${rutinaId}/dias/${diaId}/ejercicios`, {
+    method: 'POST',
+    body: datos,
+  })
+}
+
+export function actualizarEjercicio(
+  rutinaId: number,
+  ejercicioRutinaId: number,
+  datos: ActualizarEjercicioRutinaRequest,
+): Promise<void> {
+  return apiFetch<void>(`/rutinas/${rutinaId}/ejercicios/${ejercicioRutinaId}`, {
+    method: 'PATCH',
+    body: datos,
+  })
+}
+
+export function quitarEjercicio(rutinaId: number, ejercicioRutinaId: number): Promise<void> {
+  return apiFetch<void>(`/rutinas/${rutinaId}/ejercicios/${ejercicioRutinaId}`, {
+    method: 'DELETE',
   })
 }

@@ -89,5 +89,7 @@ export async function apiFetch<T>(
     return undefined as T
   }
 
-  return (await respuesta.json()) as T
+  // Algunos 200 vienen sin cuerpo (PATCH y PUT de la estructura de la rutina): se lee una sola vez como texto.
+  const texto = await respuesta.text()
+  return (texto === '' ? undefined : JSON.parse(texto)) as T
 }

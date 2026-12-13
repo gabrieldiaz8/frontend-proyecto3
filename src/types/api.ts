@@ -171,3 +171,70 @@ export interface CrearRutinaResponse {
   id: number
   situacion: 'BORRADOR'
 }
+
+/** GET /rutinas/{id} (US-06). Días y ejercicios activos, en orden. */
+export interface RutinaCompletaResponse {
+  id: number
+  alumno_id: number
+  nombre: string
+  descripcion: string | null
+  situacion: SituacionRutina
+  duracion_semanas: number
+  fecha_inicio: string | null
+  fecha_fin: string | null
+  fecha_inicio_fijada: boolean
+  /** Solo las semanas guardadas; el front completa de 1 a duracion_semanas. */
+  semanas: { numero: number; rir: number | null }[]
+  dias: DiaRutinaResponse[]
+}
+
+export interface DiaRutinaResponse {
+  id: number
+  nombre: string
+  orden: number
+  ejercicios: EjercicioRutinaResponse[]
+}
+
+export interface EjercicioRutinaResponse {
+  ejercicio_rutina_id: number
+  ejercicio: Ejercicio
+  orden: number
+  descanso_segundos: number | null
+  indicaciones: string | null
+  /** Solo las semanas con series cargadas. */
+  semanas: { numero: number; series: { numero: number; repeticiones: number }[] }[]
+}
+
+/** POST /rutinas/{id}/dias. El día va al final. */
+export interface CrearDiaRequest {
+  nombre: string
+}
+
+export interface CrearDiaResponse {
+  dia_id: number
+}
+
+/** PATCH /rutinas/{id}/dias/{dia_id}. Un campo ausente no cambia. */
+export interface ActualizarDiaRequest {
+  nombre?: string
+  orden?: number
+}
+
+/** POST /rutinas/{id}/dias/{dia_id}/ejercicios. Sin orden, va al final. */
+export interface AgregarEjercicioRequest {
+  ejercicio_id: number
+  orden?: number
+  descanso_segundos?: number
+  indicaciones?: string
+}
+
+export interface AgregarEjercicioResponse {
+  ejercicio_rutina_id: number
+}
+
+/** PATCH /rutinas/{id}/ejercicios/{ejercicio_rutina_id}. Ausente no cambia; null borra el valor. */
+export interface ActualizarEjercicioRutinaRequest {
+  orden?: number
+  descanso_segundos?: number | null
+  indicaciones?: string | null
+}

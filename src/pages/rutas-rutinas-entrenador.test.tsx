@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { SessionProvider } from '../auth/SessionContext'
 import { setSession } from '../auth/session'
-import type { Rol, Rutina } from '../types/api'
+import type { Rol, Rutina, RutinaCompletaResponse } from '../types/api'
 
 const fetchMock = vi.fn<typeof fetch>()
 const borrador: Rutina = {
@@ -101,6 +101,72 @@ describe('ruta de nueva rutina del entrenador', () => {
 
     expect(screen.getByText('No tenés acceso a esta sección.')).toBeVisible()
     expect(screen.queryByRole('heading', { name: 'Nueva rutina' })).not.toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+const rutinaCompleta: RutinaCompletaResponse = {
+  id: 12,
+  alumno_id: 15,
+  nombre: 'Hipertrofia 1',
+  descripcion: null,
+  situacion: 'BORRADOR',
+  duracion_semanas: 4,
+  fecha_inicio: null,
+  fecha_fin: null,
+  fecha_inicio_fijada: false,
+  semanas: [],
+  dias: [],
+}
+
+describe('ruta del editor de rutina', () => {
+  it('abre el editor por URL directa y consulta la rutina completa', async () => {
+    fetchMock.mockResolvedValue(Response.json(rutinaCompleta))
+
+    iniciar('/alumnos/15/rutinas/12')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hipertrofia 1' })).toBeVisible()
+    expect(solicitudes()).toEqual(['GET /api/rutinas/12'])
+    expect(screen.getByRole('link', { name: 'Volver a las rutinas' })).toHaveAttribute(
+      'href',
+      '/alumnos/15/rutinas',
+    )
+  })
+
+  it('"nueva" no se toma como id de rutina: sigue abriendo el formulario de US-05', () => {
+    iniciar('/alumnos/15/rutinas/nueva')
+
+    expect(screen.getByRole('heading', { name: 'Nueva rutina' })).toBeVisible()
+    expect(screen.queryByRole('combobox', { name: 'Semana' })).not.toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it.each(['abc', '0', '-3', '1.5', '99999999999999999999'])(
+    'rechaza el identificador de rutina "%s" sin consultar la API',
+    (rutinaId) => {
+      iniciar(`/alumnos/15/rutinas/${rutinaId}`)
+
+      expect(screen.getByRole('alert')).toHaveTextContent('El identificador de la rutina no es válido.')
+      expect(screen.getByRole('link', { name: 'Volver a las rutinas' })).toHaveAttribute(
+        'href',
+        '/alumnos/15/rutinas',
+      )
+      expect(fetchMock).not.toHaveBeenCalled()
+    },
+  )
+
+  it('rechaza un identificador de alumno inválido sin consultar la API', () => {
+    iniciar('/alumnos/abc/rutinas/12')
+
+    expect(screen.getByRole('alert')).toHaveTextContent('El identificador del alumno no es válido.')
+    expect(screen.getByRole('link', { name: 'Volver a mis alumnos' })).toHaveAttribute('href', '/alumnos')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('un alumno no puede abrir el editor', () => {
+    iniciar('/alumnos/15/rutinas/12', 'ALUMNO')
+
+    expect(screen.getByText('No tenés acceso a esta sección.')).toBeVisible()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
