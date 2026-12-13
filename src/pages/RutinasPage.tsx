@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ApiError, apiFetch } from '../api/client'
 import { EliminarRutinaButton } from './EliminarRutinaButton'
+import { PublicarRutinaButton } from './PublicarRutinaButton'
 import {
   EmptyState,
   ErrorMessage,
@@ -93,6 +94,26 @@ export function RutinasPage() {
     setRutinas((actuales) => actuales.filter((rutina) => rutina.id !== rutinaId))
   }
 
+  const marcarPublicada = (actualizada: {
+    id: number
+    situacion: 'FUTURA' | 'VIGENTE'
+    fecha_inicio: string
+    fecha_fin: string
+  }) => {
+    setRutinas((actuales) =>
+      actuales.map((rutina) =>
+        rutina.id === actualizada.id
+          ? {
+              ...rutina,
+              situacion: actualizada.situacion,
+              fecha_inicio: actualizada.fecha_inicio,
+              fecha_fin: actualizada.fecha_fin,
+            }
+          : rutina,
+      ),
+    )
+  }
+
   return (
     <>
       <div className="acciones">
@@ -158,11 +179,19 @@ export function RutinasPage() {
                     {formatearFechas(rutina)}
                   </p>
                   {rutina.situacion === 'BORRADOR' && (
-                    <EliminarRutinaButton
-                      rutinaId={rutina.id}
-                      nombreRutina={rutina.nombre}
-                      onEliminada={quitarRutina}
-                    />
+                    <div className="rutinas-acciones-borrador">
+                      <PublicarRutinaButton
+                        alumnoId={Number(id)}
+                        rutinaId={rutina.id}
+                        nombreRutina={rutina.nombre}
+                        onPublicada={marcarPublicada}
+                      />
+                      <EliminarRutinaButton
+                        rutinaId={rutina.id}
+                        nombreRutina={rutina.nombre}
+                        onEliminada={quitarRutina}
+                      />
+                    </div>
                   )}
                 </div>
               </li>

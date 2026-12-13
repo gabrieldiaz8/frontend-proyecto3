@@ -1,0 +1,75 @@
+.publicar-rutina-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background-color: var(--color-fondo);
+}
+
+.publicar-rutina-dialogo {
+  box-sizing: border-box;
+  width: min(100%, 30rem);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.5rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 0.75rem;
+  background-color: var(--color-superficie);
+  color: var(--color-texto);
+}
+
+.publicar-rutina-dialogo h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+}
+
+.publicar-rutina-dialogo > p {
+  margin: 0;
+  color: var(--color-texto-suave);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.publicar-rutina-fechas {
+  margin-top: 1.25rem;
+}
+
+.publicar-rutina-fechas input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+}
+
+.publicar-rutina-fechas > p {
+  margin: 0.75rem 0 0;
+  color: var(--color-texto-suave);
+}
+
+.publicar-rutina-fechas strong {
+  color: var(--color-texto);
+}
+
+.publicar-rutina-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.publicar-rutina-acciones .boton,
+.publicar-rutina-acciones .boton-secundario {
+  min-height: 44px;
+}
+
+@media (max-width: 480px) {
+  .publicar-rutina-dialogo {
+    padding: 1.25rem;
+  }
+
+  .publicar-rutina-acciones {
+    flex-direction: column-reverse;
+  }
+}
