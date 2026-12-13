@@ -185,7 +185,8 @@ img {
 }
 
 .campo input,
-.campo select {
+.campo select,
+.campo textarea {
   width: 100%;
   min-height: 44px;
   padding: 0.65rem 0.75rem;
@@ -196,17 +197,24 @@ img {
   border-radius: var(--radio);
 }
 
+.campo textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
 .campo input::placeholder {
   color: var(--color-texto-suave);
 }
 
 .campo input:hover,
-.campo select:hover {
+.campo select:hover,
+.campo textarea:hover {
   border-color: var(--color-texto-suave);
 }
 
 .campo input:focus-visible,
-.campo select:focus-visible {
+.campo select:focus-visible,
+.campo textarea:focus-visible {
   border-color: var(--color-primario);
 }
 
