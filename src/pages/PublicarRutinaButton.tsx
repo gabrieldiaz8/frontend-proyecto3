@@ -87,7 +87,9 @@ export function PublicarRutinaButton({
 
     try {
       const resultado = await publicarRutina(rutinaId, {
-        ...(fechaManual === '' ? {} : { fecha_inicio: fechaManual }),
+        ...(fechaManual === '' || fechaManual === propuestaFecha
+          ? {}
+          : { fecha_inicio: fechaManual }),
       })
       onPublicada(resultado)
       setAbierto(false)
