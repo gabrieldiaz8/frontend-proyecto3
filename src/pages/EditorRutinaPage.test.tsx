@@ -3,13 +3,14 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
-import { obtenerRutina } from '../api/rutinas'
+import { agregarDia, obtenerRutina } from '../api/rutinas'
 import type { RutinaCompletaResponse } from '../types/api'
 import { EditorRutinaPage } from './EditorRutinaPage'
 
 vi.mock('../api/rutinas')
 
 const obtenerMock = vi.mocked(obtenerRutina)
+const agregarDiaMock = vi.mocked(agregarDia)
 
 const rutinaDePrueba = (cambios: Partial<RutinaCompletaResponse> = {}): RutinaCompletaResponse => ({
   id: 12,
@@ -83,6 +84,7 @@ const montar = (props: { alumnoId?: number; rutinaId?: number; nombreAlumno?: st
 
 beforeEach(() => {
   obtenerMock.mockReset()
+  agregarDiaMock.mockReset()
 })
 
 describe('EditorRutinaPage', () => {
@@ -240,5 +242,27 @@ describe('EditorRutinaPage', () => {
     await usuario.click(await screen.findByRole('link', { name: 'Volver a las rutinas' }))
 
     expect(screen.getByTestId('ubicacion')).toHaveTextContent('/alumnos/3/rutinas')
+  })
+
+  it('muestra el día agregado sin perder la semana elegida', async () => {
+    const usuario = userEvent.setup()
+    const inicial = rutinaDePrueba()
+    obtenerMock
+      .mockResolvedValueOnce(inicial)
+      .mockResolvedValueOnce({
+        ...inicial,
+        dias: [...inicial.dias, { id: 7, nombre: 'Día C - Brazos', orden: 3, ejercicios: [] }],
+      })
+    agregarDiaMock.mockResolvedValue({ dia_id: 7 })
+
+    montar()
+
+    await usuario.selectOptions(await screen.findByRole('combobox', { name: 'Semana' }), '2')
+    await usuario.type(screen.getByRole('textbox', { name: 'Nombre del nuevo día' }), 'Día C - Brazos')
+    await usuario.click(screen.getByRole('button', { name: 'Agregar día' }))
+
+    expect(await screen.findByRole('region', { name: 'Día C - Brazos' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Semana' })).toHaveValue('2')
+    expect(obtenerMock).toHaveBeenCalledTimes(2)
   })
 })

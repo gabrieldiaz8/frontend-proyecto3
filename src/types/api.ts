@@ -188,6 +188,23 @@ export interface RutinaCompletaResponse {
   dias: DiaRutinaResponse[]
 }
 
+export interface ModificarRutinaRequest {
+  nombre?: string
+  descripcion?: string | null
+  duracion_semanas?: number
+  fecha_inicio?: string
+}
+
+export interface RutinaFuturaResumenResponse {
+  id: number
+  fecha_inicio: string
+  fecha_fin: string
+}
+
+export interface ModificarRutinaResponse extends RutinaCompletaResponse {
+  rutina_futura?: RutinaFuturaResumenResponse
+}
+
 export interface DiaRutinaResponse {
   id: number
   nombre: string

@@ -10,7 +10,14 @@ interface Props {
   renderEjercicio: (ejercicio: Ejercicio) => ReactNode
   /** Prefijo de los ids de los campos, por si hay más de un buscador en la misma pantalla. */
   idPrefijo?: string
+  /**
+   * Si es `true`, no busca ni muestra resultados hasta que haya un nombre o un grupo elegido.
+   * Lo usa el editor de rutina para no listar el banco completo dentro de la tarjeta del día.
+   */
+  requiereFiltro?: boolean
 }
+
+const MENSAJE_SIN_FILTRO = 'Elegí un grupo muscular o buscá por nombre para ver ejercicios.'
 
 interface Resultado {
   clave: string
@@ -23,7 +30,11 @@ interface ErrorConClave {
 }
 
 /** Búsqueda por nombre y filtro por grupo muscular sobre el banco de ejercicios. */
-export function BuscadorEjercicios({ renderEjercicio, idPrefijo = 'ejercicio' }: Props) {
+export function BuscadorEjercicios({
+  renderEjercicio,
+  idPrefijo = 'ejercicio',
+  requiereFiltro = false,
+}: Props) {
   const [grupos, setGrupos] = useState<string[]>([])
   const [nombre, setNombre] = useState('')
   const [grupo, setGrupo] = useState('')
@@ -35,6 +46,7 @@ export function BuscadorEjercicios({ renderEjercicio, idPrefijo = 'ejercicio' }:
 
   const nombreBuscado = nombreDebounced.trim()
   const clave = JSON.stringify([nombreBuscado, grupo, recarga])
+  const esperandoFiltro = requiereFiltro && nombreBuscado === '' && grupo === ''
 
   useEffect(() => {
     let activo = true
@@ -58,6 +70,11 @@ export function BuscadorEjercicios({ renderEjercicio, idPrefijo = 'ejercicio' }:
     const peticion = ultimaPeticion.current + 1
     ultimaPeticion.current = peticion
 
+    // Sin filtro no se consulta; avanzar el contador descarta una respuesta anterior que llegue tarde.
+    if (esperandoFiltro) {
+      return
+    }
+
     buscarEjercicios({ nombre: nombreBuscado, grupo_muscular: grupo })
       .then((datos) => {
         if (peticion !== ultimaPeticion.current) {
@@ -78,7 +95,7 @@ export function BuscadorEjercicios({ renderEjercicio, idPrefijo = 'ejercicio' }:
               : 'No se pudieron cargar los ejercicios.',
         })
       })
-  }, [nombreBuscado, grupo, clave])
+  }, [nombreBuscado, grupo, clave, esperandoFiltro])
 
   const cargando =
     (resultado === null || resultado.clave !== clave) &&
@@ -148,13 +165,15 @@ export function BuscadorEjercicios({ renderEjercicio, idPrefijo = 'ejercicio' }:
         </button>
       </div>
 
-      {cargando && <Loading />}
+      {esperandoFiltro && <EmptyState message={MENSAJE_SIN_FILTRO} />}
 
-      {!cargando && mensajeError !== null && (
+      {!esperandoFiltro && cargando && <Loading />}
+
+      {!esperandoFiltro && !cargando && mensajeError !== null && (
         <ErrorMessage message={mensajeError} onRetry={reintentar} />
       )}
 
-      {!cargando && mensajeError === null && ejercicios !== null && (
+      {!esperandoFiltro && !cargando && mensajeError === null && ejercicios !== null && (
         ejercicios.length === 0 ? (
           <EmptyState message="No encontramos ejercicios con esos filtros." />
         ) : (
