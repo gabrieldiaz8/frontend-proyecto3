@@ -1,0 +1,83 @@
+.registro-detalle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.registro-detalle .detalle-volver {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  text-decoration: none;
+}
+
+.detalle-encabezado,
+.detalle-ejercicio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: clamp(0.75rem, 3vw, 1.25rem);
+}
+
+.detalle-encabezado h1,
+.registro-detalle .detalle-ejercicios {
+  margin: 0;
+}
+
+.detalle-encabezado time {
+  color: var(--color-primario);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.detalle-secundario,
+.detalle-plan {
+  color: var(--color-texto-suave);
+}
+
+.detalle-plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.detalle-observacion {
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--color-borde);
+  white-space: pre-wrap;
+}
+
+.detalle-observacion strong {
+  display: block;
+  margin-bottom: 0.15rem;
+}
+
+.registro-detalle .detalle-series {
+  table-layout: fixed;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.detalle-series colgroup:first-child {
+  width: 16%;
+}
+
+.detalle-series colgroup:nth-child(2) {
+  width: 30%;
+}
+
+.registro-detalle .detalle-series th,
+.registro-detalle .detalle-series td {
+  padding: 0.4rem 0.25rem;
+  text-align: center;
+}
+
+.detalle-series thead tr:first-child th,
+.detalle-series .detalle-columna-plan {
+  background-color: var(--color-fondo);
+}
+
+.detalle-series tbody th {
+  color: var(--color-texto);
+}

@@ -1,0 +1,356 @@
+/* Editor de rutina (US-06). Mobile-first; colores solo con variables de index.css. */
+.editor-rutina {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  max-width: 720px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+
+.editor-rutina h1,
+.editor-rutina h2,
+.editor-rutina h3,
+.editor-rutina h4,
+.editor-rutina p {
+  margin: 0;
+}
+
+.editor-rutina-volver {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.editor-rutina-cabecera,
+.editor-rutina-dia,
+.editor-rutina-ejercicio {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.editor-rutina-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.editor-rutina-secundario,
+.editor-rutina-datos dt {
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+}
+
+.editor-rutina-descripcion {
+  white-space: pre-wrap;
+}
+
+.editor-rutina-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  padding-top: 0.75rem;
+  margin: 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.editor-rutina-datos dd {
+  margin: 0;
+}
+
+.editor-rutina-aviso {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 4px solid var(--color-primario);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+
+.editor-rutina-semana {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.editor-rutina-rir strong {
+  color: var(--color-primario);
+}
+
+/* RIR de la semana (US-07, iteración 2). */
+.editor-rutina-rir-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.editor-rutina-editar-rir {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.editor-rutina-editar-rir .acciones {
+  margin-top: 0;
+}
+
+.editor-rutina-dias {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.editor-rutina-ejercicios {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.editor-rutina-ejercicios > li + li {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-borde);
+}
+
+.editor-rutina-series {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.editor-rutina-series li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* Gestión de días (US-06, iteración 3). */
+.editor-rutina-acciones-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.editor-rutina-acciones-fila .boton-secundario {
+  flex: 1 1 auto;
+}
+
+.editor-rutina-renombrar {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.editor-rutina-renombrar .acciones {
+  margin-top: 0;
+}
+
+.editor-rutina-agregar-dia {
+  margin-top: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-borde);
+}
+
+.editor-rutina-agregar-dia .boton {
+  align-self: stretch;
+}
+
+.editor-rutina-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background-color: var(--color-fondo);
+}
+
+.editor-rutina-dialogo {
+  display: grid;
+  gap: 0.75rem;
+  width: min(100%, 28rem);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background-color: var(--color-superficie);
+}
+
+.editor-rutina-dialogo p {
+  color: var(--color-texto-suave);
+  line-height: 1.5;
+}
+
+.editor-rutina-dialogo .mensaje-error {
+  color: var(--color-error);
+}
+
+.editor-rutina-dialogo-acciones {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+/* Ejercicios de cada día (US-06, iteración 4). */
+.editor-rutina-editar-ejercicio {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.editor-rutina-editar-ejercicio .acciones {
+  margin-top: 0;
+}
+
+/* Series del ejercicio en la semana elegida (US-07, iteración 3). */
+.editor-rutina-editar-series {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.editor-rutina-editar-series fieldset {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.editor-rutina-editar-series legend {
+  padding: 0;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+
+.editor-rutina-filas-series {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editor-rutina-filas-series li {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  max-width: 24rem;
+}
+
+.editor-rutina-filas-series .campo {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.editor-rutina-editar-series .acciones {
+  margin-top: 0;
+}
+
+.editor-rutina-buscador {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-borde);
+}
+
+.editor-rutina-buscador .filtros,
+.editor-rutina-buscador .lista {
+  margin: 0;
+}
+
+.editor-rutina-buscador .acciones {
+  margin-top: 0;
+}
+
+.editor-rutina-buscador-cabecera,
+.editor-rutina-resultado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.editor-rutina-resultado {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background-color: var(--color-fondo);
+}
+
+.editor-rutina-resultado .boton {
+  flex: 0 0 auto;
+}
+
+.editor-rutina-agregado {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 4px solid var(--color-primario);
+  border-radius: var(--radio);
+}
+
+/* Copiar la semana a la siguiente (US-08). */
+.editor-rutina-copiar {
+  justify-self: start;
+}
+
+.editor-rutina-copiada {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 4px solid var(--color-primario);
+  border-radius: var(--radio);
+}
+
+@media (min-width: 640px) {
+  .editor-rutina-semana {
+    grid-template-columns: minmax(0, 18rem) auto;
+    align-items: end;
+    justify-content: start;
+    column-gap: 1.25rem;
+  }
+
+  .editor-rutina-copiada,
+  .editor-rutina-semana .mensaje-error {
+    grid-column: 1 / -1;
+  }
+
+  .editor-rutina-rir-fila {
+    min-height: 44px;
+  }
+
+  .editor-rutina-acciones-fila .boton-secundario {
+    flex: 0 0 auto;
+  }
+
+  .editor-rutina-agregar-dia .boton {
+    align-self: flex-start;
+  }
+
+  .editor-rutina-dialogo {
+    padding: 1.5rem;
+  }
+
+  .editor-rutina-dialogo-acciones {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+
+  .editor-rutina-abrir-buscador {
+    justify-self: start;
+  }
+
+  .editor-rutina-buscador .filtros {
+    flex-direction: row;
+  }
+
+  .editor-rutina-buscador .filtros .campo {
+    flex: 1 1 0;
+  }
+}

@@ -1,0 +1,34 @@
+.nueva-rutina {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.nueva-rutina h1,
+.nueva-rutina .formulario {
+  margin: 0;
+}
+
+.nueva-rutina-volver {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.nueva-rutina-alumno {
+  margin-top: 0.25rem;
+  color: var(--color-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.nueva-rutina-sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.nueva-rutina-sugerencias button {
+  flex: 1 1 auto;
+}

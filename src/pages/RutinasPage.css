@@ -1,0 +1,21 @@
+/*
+ * Enlace "Nueva rutina" (US-05) con el aspecto de .boton. .boton solo no alcanza en un <a>:
+ * la regla global de a deja el subrayado y a:hover pinta el texto del mismo dorado que el fondo.
+ */
+.rutinas-nueva {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.rutinas-nueva:hover {
+  color: var(--color-sobre-primario);
+}
+
+.rutinas-acciones-borrador {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
