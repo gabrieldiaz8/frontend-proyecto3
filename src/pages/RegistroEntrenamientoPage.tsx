@@ -33,6 +33,11 @@ type Guardado =
 const AVISO_EJERCICIO_OMITIDO = 'El ejercicio ya no forma parte de tu rutina.'
 
 function Planificacion({ plan }: { plan: EjercicioAbierto['plan'] }) {
+  const series = plan?.series ?? []
+  const primera = series[0]
+  const repeticionesIguales = primera && series.every(({ repeticiones }) => repeticiones === primera.repeticiones)
+  const numeracionCorrelativa = series.every(({ numero }, indice) => numero === indice + 1)
+
   return (
     <div className="registro-entrenamiento-plan">
       <h4>Planificación</h4>
@@ -41,11 +46,16 @@ function Planificacion({ plan }: { plan: EjercicioAbierto['plan'] }) {
       ) : (
         <>
           <p>Semana {plan.semana} · RIR {plan.rir ?? 'no especificado'}</p>
-          {plan.series.length === 0 ? (
+          {series.length === 0 ? (
             <p>Sin series planificadas.</p>
+          ) : repeticionesIguales ? (
+            <p>
+              {series.length} {series.length === 1 ? 'serie' : 'series'} × {primera.repeticiones} reps.
+              {!numeracionCorrelativa && ` (n.º ${series.map(({ numero }) => numero).join(', ')})`}
+            </p>
           ) : (
             <ul>
-              {plan.series.map(({ numero, repeticiones }) => (
+              {series.map(({ numero, repeticiones }) => (
                 <li key={numero}>Serie {numero} · {repeticiones} reps.</li>
               ))}
             </ul>
@@ -91,45 +101,63 @@ function EditorEjercicio({ borrador, onChange }: {
       <Planificacion plan={ejercicio.plan} />
       <fieldset className="registro-entrenamiento-campos" disabled={omitido}>
         <legend>Series realizadas</legend>
-        {filas.length === 0 && <p>No hay series realizadas.</p>}
-        {filas.map(({ numero, peso, repeticiones }) => {
-          const referencia = referenciaPorNumero.get(numero)
-          const pesoId = `${id}-peso-${numero}`
-          const repsId = `${id}-reps-${numero}`
-          return (
-            <fieldset key={numero} className="registro-entrenamiento-serie">
-              <legend>Serie {numero}</legend>
-              <div className="campo">
-                <label htmlFor={pesoId}>Peso (kg)</label>
-                <input
-                  id={pesoId}
-                  inputMode="decimal"
-                  value={peso}
-                  placeholder={textoCarga(referencia?.peso) || '—'}
-                  onChange={(evento) => cambiarFila(numero, 'peso', evento.target.value)}
-                />
-              </div>
-              <div className="campo">
-                <label htmlFor={repsId}>Repeticiones</label>
-                <input
-                  id={repsId}
-                  inputMode="numeric"
-                  value={repeticiones}
-                  placeholder={textoCarga(referencia?.repeticiones) || '—'}
-                  onChange={(evento) => cambiarFila(numero, 'repeticiones', evento.target.value)}
-                />
-              </div>
-              <button
-                type="button"
-                className="boton-secundario"
-                aria-label={`Eliminar serie ${numero}`}
-                onClick={() => onChange({ ...borrador, filas: filas.filter((fila) => fila.numero !== numero) })}
-              >
-                Eliminar
-              </button>
-            </fieldset>
-          )
-        })}
+        {filas.length === 0 ? <p>No hay series realizadas.</p> : (
+          <table className="registro-entrenamiento-series" aria-label={`Series realizadas de ${nombre}`}>
+            <thead>
+              <tr>
+                <th scope="col">Serie</th>
+                <th scope="col">Peso (kg)</th>
+                <th scope="col">Reps.</th>
+                <th scope="col">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map(({ numero, peso, repeticiones }) => {
+                const referencia = referenciaPorNumero.get(numero)
+                const pesoId = `${id}-peso-${numero}`
+                const repsId = `${id}-reps-${numero}`
+                return (
+                  <tr key={numero}>
+                    <th scope="row">{numero}</th>
+                    <td className="campo">
+                      <label className="registro-entrenamiento-etiqueta" htmlFor={pesoId}>Peso (kg), serie {numero}</label>
+                      <input
+                        id={pesoId}
+                        inputMode="decimal"
+                        value={peso}
+                        placeholder={textoCarga(referencia?.peso) || '—'}
+                        onChange={(evento) => cambiarFila(numero, 'peso', evento.target.value)}
+                      />
+                    </td>
+                    <td className="campo">
+                      <label className="registro-entrenamiento-etiqueta" htmlFor={repsId}>Repeticiones, serie {numero}</label>
+                      <input
+                        id={repsId}
+                        inputMode="numeric"
+                        value={repeticiones}
+                        placeholder={textoCarga(referencia?.repeticiones) || '—'}
+                        onChange={(evento) => cambiarFila(numero, 'repeticiones', evento.target.value)}
+                      />
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="boton-secundario registro-entrenamiento-eliminar"
+                        aria-label={`Eliminar serie ${numero}`}
+                        onClick={() => onChange({ ...borrador, filas: filas.filter((fila) => fila.numero !== numero) })}
+                      >
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                        </svg>
+                      </button>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
         <div className="acciones">
           <button type="button" className="boton-secundario" onClick={agregarSerie}>
             Agregar serie
@@ -145,9 +173,10 @@ function EditorEjercicio({ borrador, onChange }: {
           )}
         </div>
         <div className="campo">
-          <label htmlFor={`${id}-observacion`}>Observación del ejercicio</label>
+          <label htmlFor={`${id}-observacion`}>Observación del ejercicio <span className="ayuda">(opcional)</span></label>
           <textarea
             id={`${id}-observacion`}
+            rows={2}
             value={observacion}
             onChange={(evento) => onChange({ ...borrador, observacion: evento.target.value })}
           />
@@ -217,16 +246,20 @@ function FormularioRegistro({ registro }: { registro: RegistroAbiertoResponse })
 
   return (
     <>
-      <header className="tarjeta">
-        <h1>{registro.dia.nombre}</h1>
-        <time dateTime={registro.fecha}>{`${dia}/${mes}/${anio}`}</time>
+      <header className="registro-entrenamiento-encabezado">
+        <h1>Registro de entrenamiento</h1>
+        <div>
+          <h2>{registro.dia.nombre}</h2>
+          <time dateTime={registro.fecha}>{`${dia}/${mes}/${anio}`}</time>
+        </div>
       </header>
       <form className="formulario" onSubmit={guardar}>
         <fieldset className="registro-entrenamiento-campos" disabled={guardando}>
           <div className="campo tarjeta">
-            <label htmlFor={observacionId}>Observación general</label>
+            <label htmlFor={observacionId}>Observación general <span className="ayuda">(opcional)</span></label>
             <textarea
               id={observacionId}
+              rows={2}
               value={observacion}
               onChange={(evento) => {
                 setObservacion(evento.target.value)
@@ -263,7 +296,7 @@ function FormularioRegistro({ registro }: { registro: RegistroAbiertoResponse })
         </fieldset>
         {guardando && <p role="status">Guardando registro…</p>}
         {guardado.estado === 'confirmado' && (
-          <p className="estado" role="status">Registro #{registroId} guardado.</p>
+          <p className="estado registro-entrenamiento-confirmado" role="status">Registro #{registroId} guardado.</p>
         )}
         {guardado.estado === 'error' && <ErrorMessage message={guardado.mensaje} />}
         {otrosOmitidos.map((id) => (
