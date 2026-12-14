@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import type { Rol } from '../types/api'
+import type { Rol } from '../shared/types/api'
 import { useSession } from './SessionContext'
 
 interface RequireRoleProps {

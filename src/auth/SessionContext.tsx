@@ -17,7 +17,7 @@ import {
   leerSesionPersistida,
   setSession,
 } from './session'
-import type { AuthResponse, Rol, Usuario } from '../types/api'
+import type { AuthResponse, Rol, Usuario } from '../shared/types/api'
 
 interface EstadoSesion {
   token: string | null
