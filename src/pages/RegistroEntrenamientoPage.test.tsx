@@ -76,7 +76,7 @@ function ejercicio(nombre = 'Sentadilla') {
 }
 
 function serie(numero: number) {
-  return within(ejercicio().getByRole('group', { name: `Serie ${numero}` }))
+  return within(ejercicio().getByRole('rowheader', { name: String(numero) }).closest('tr')!)
 }
 
 function botonGuardar() {
@@ -100,6 +100,7 @@ it('abre un registro nuevo con el plan separado y no envía los placeholders al 
   const usuario = await montar()
 
   expect(abrir).toHaveBeenCalledExactlyOnceWith(5, fecha)
+  expect(screen.getByRole('heading', { level: 1, name: 'Registro de entrenamiento' })).toBeVisible()
   expect(screen.getByText('04/12/2026')).toHaveAttribute('datetime', fecha)
   expect(screen.getAllByRole('heading', { level: 3 }).map((titulo) => titulo.textContent))
     .toEqual(['Sentadilla', 'Estocada'])
@@ -108,11 +109,11 @@ it('abre un registro nuevo con el plan separado y no envía los placeholders al 
   expect(ejercicio().getByText('Serie 1 · 10 reps.')).toBeVisible()
   expect(ejercicio('Estocada').getByText('No existe planificación histórica para este ejercicio.'))
     .toBeVisible()
-  expect(serie(1).getByLabelText('Peso (kg)')).toHaveAttribute('placeholder', '0')
-  expect(serie(1).getByLabelText('Peso (kg)')).toHaveValue('')
-  expect(serie(1).getByLabelText('Repeticiones')).toHaveAttribute('placeholder', '—')
-  expect(serie(3).getByLabelText('Peso (kg)')).toHaveAttribute('placeholder', '12,25')
-  expect(serie(5).getByLabelText('Repeticiones')).toHaveAttribute('placeholder', '4')
+  expect(serie(1).getByLabelText(/^Peso \(kg\), serie /)).toHaveAttribute('placeholder', '0')
+  expect(serie(1).getByLabelText(/^Peso \(kg\), serie /)).toHaveValue('')
+  expect(serie(1).getByLabelText(/^Repeticiones, serie /)).toHaveAttribute('placeholder', '—')
+  expect(serie(3).getByLabelText(/^Peso \(kg\), serie /)).toHaveAttribute('placeholder', '12,25')
+  expect(serie(5).getByLabelText(/^Repeticiones, serie /)).toHaveAttribute('placeholder', '4')
 
   await usuario.click(botonGuardar())
   expect(await screen.findByText('Registro #77 guardado.')).toBeVisible()
@@ -124,20 +125,71 @@ it('abre un registro nuevo con el plan separado y no envía los placeholders al 
   })
 })
 
+it.each([
+  [[1, 2, 3], '3 series × 8 reps.'],
+  [[1, 3, 5], '3 series × 8 reps. (n.º 1, 3, 5)'],
+])('resume repeticiones iguales y conserva la numeración del plan %j', async (numeros, resumen) => {
+  const sentadilla = nuevo.ejercicios[0]
+  await montar({
+    ...nuevo,
+    ejercicios: [{
+      ...sentadilla,
+      plan: {
+        semana: 3,
+        rir: 0,
+        series: numeros.map((numero) => ({ numero, repeticiones: 8 })),
+      },
+    }],
+  })
+
+  expect(ejercicio().getByText('Semana 3 · RIR 0')).toBeVisible()
+  expect(ejercicio().getByText(resumen)).toBeVisible()
+  expect(ejercicio().queryByText('Serie 1 · 8 reps.')).not.toBeInTheDocument()
+})
+
+it('identifica individualmente todas las series del plan con repeticiones diferentes', async () => {
+  await montar()
+  expect(ejercicio().getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'Serie 1 · 10 reps.',
+    'Serie 3 · 8 reps.',
+  ])
+})
+
+it('presenta encabezados compartidos y permite recorrer y eliminar una serie con el teclado', async () => {
+  const usuario = await montar()
+  const tabla = ejercicio().getByRole('table', { name: 'Series realizadas de Sentadilla' })
+  expect(within(tabla).getAllByRole('columnheader').map((campo) => campo.textContent))
+    .toEqual(['Serie', 'Peso (kg)', 'Reps.', 'Acción'])
+  const primera = serie(1)
+  const peso = primera.getByRole('textbox', { name: 'Peso (kg), serie 1' })
+  const repeticiones = primera.getByRole('textbox', { name: 'Repeticiones, serie 1' })
+  const eliminar = primera.getByRole('button', { name: 'Eliminar serie 1' })
+
+  peso.focus()
+  await usuario.tab()
+  expect(repeticiones).toHaveFocus()
+  await usuario.tab()
+  expect(eliminar).toHaveFocus()
+  await usuario.keyboard('{Enter}')
+
+  expect(within(tabla).queryByRole('rowheader', { name: '1' })).not.toBeInTheDocument()
+  expect(ejercicio().getByText('Serie 1 · 10 reps.')).toBeVisible()
+})
+
 it('copia la última carga por número, permite editarla y agregar o quitar series sin modificar el plan', async () => {
   const usuario = await montar()
   await usuario.click(ejercicio().getByRole('button', { name: 'Usar última carga' }))
-  expect(serie(1).getByLabelText('Peso (kg)')).toHaveValue('0')
-  expect(serie(1).getByLabelText('Repeticiones')).toHaveValue('')
-  expect(serie(3).getByLabelText('Peso (kg)')).toHaveValue('12,25')
-  expect(serie(5).getByLabelText('Peso (kg)')).toHaveValue('')
-  expect(serie(5).getByLabelText('Repeticiones')).toHaveValue('4')
+  expect(serie(1).getByLabelText(/^Peso \(kg\), serie /)).toHaveValue('0')
+  expect(serie(1).getByLabelText(/^Repeticiones, serie /)).toHaveValue('')
+  expect(serie(3).getByLabelText(/^Peso \(kg\), serie /)).toHaveValue('12,25')
+  expect(serie(5).getByLabelText(/^Peso \(kg\), serie /)).toHaveValue('')
+  expect(serie(5).getByLabelText(/^Repeticiones, serie /)).toHaveValue('4')
 
-  await usuario.clear(serie(3).getByLabelText('Repeticiones'))
+  await usuario.clear(serie(3).getByLabelText(/^Repeticiones, serie /))
   await usuario.click(ejercicio().getByRole('button', { name: 'Eliminar serie 5' }))
-  expect(ejercicio().queryByRole('group', { name: 'Serie 5' })).not.toBeInTheDocument()
+  expect(ejercicio().queryByRole('rowheader', { name: '5' })).not.toBeInTheDocument()
   await usuario.click(ejercicio().getByRole('button', { name: 'Agregar serie' }))
-  await usuario.type(serie(6).getByLabelText('Repeticiones'), '7')
+  await usuario.type(serie(6).getByLabelText(/^Repeticiones, serie /), '7')
   expect(ejercicio().getByText('Serie 3 · 8 reps.')).toBeVisible()
 
   await usuario.click(botonGuardar())
@@ -155,7 +207,7 @@ it.each([
   ['Repeticiones', '2.5', 'número entero de repeticiones'],
 ])('valida %s con el valor %s antes de enviar', async (campo, valor, mensaje) => {
   const usuario = await montar()
-  const input = serie(1).getByLabelText(campo)
+  const input = serie(1).getByLabelText(campo, { exact: false })
   await usuario.type(input, valor)
   await usuario.click(botonGuardar())
 
@@ -167,11 +219,11 @@ it.each([
 
 it('abre los datos existentes y permite reemplazar todas las series por un arreglo vacío', async () => {
   const usuario = await montar(existente)
-  expect(serie(1).getByLabelText('Peso (kg)')).toHaveValue('0')
-  expect(serie(1).getByLabelText('Repeticiones')).toHaveValue('7')
-  expect(serie(2).getByLabelText('Peso (kg)')).toHaveValue('15,5')
-  expect(screen.getByLabelText('Observación general')).toHaveValue('Observación anterior')
-  expect(ejercicio().getByLabelText('Observación del ejercicio')).toHaveValue('Técnica anterior')
+  expect(serie(1).getByLabelText(/^Peso \(kg\), serie /)).toHaveValue('0')
+  expect(serie(1).getByLabelText(/^Repeticiones, serie /)).toHaveValue('7')
+  expect(serie(2).getByLabelText(/^Peso \(kg\), serie /)).toHaveValue('15,5')
+  expect(screen.getByLabelText('Observación general (opcional)')).toHaveValue('Observación anterior')
+  expect(ejercicio().getByLabelText('Observación del ejercicio (opcional)')).toHaveValue('Técnica anterior')
 
   await usuario.click(ejercicio().getByRole('button', { name: 'Eliminar serie 1' }))
   await usuario.click(ejercicio().getByRole('button', { name: 'Eliminar serie 2' }))
@@ -184,8 +236,8 @@ it('abre los datos existentes y permite reemplazar todas las series por un arreg
 it('guarda observaciones nuevas, corrige y envía null al borrar una observación guardada', async () => {
   guardar.mockResolvedValueOnce(guardado).mockResolvedValue({ ...guardado, creado: false })
   const usuario = await montar()
-  const general = screen.getByLabelText('Observación general')
-  const particular = ejercicio().getByLabelText('Observación del ejercicio')
+  const general = screen.getByLabelText('Observación general (opcional)')
+  const particular = ejercicio().getByLabelText('Observación del ejercicio (opcional)')
 
   await usuario.type(general, 'Me sentí bien')
   await usuario.type(particular, 'Cuidé la técnica')
@@ -212,7 +264,7 @@ it('bloquea la edición y el doble envío, conserva los datos tras un error y pe
   let rechazar!: (error: Error) => void
   guardar.mockReturnValueOnce(new Promise((_, reject) => { rechazar = reject }))
   const usuario = await montar()
-  const peso = serie(1).getByLabelText('Peso (kg)')
+  const peso = serie(1).getByLabelText(/^Peso \(kg\), serie /)
   const boton = botonGuardar()
   const formulario = boton.closest('form')!
   await usuario.type(peso, '0')
@@ -240,12 +292,12 @@ it('advierte qué ejercicio fue omitido, lo deshabilita y conserva el resto al c
   guardar.mockResolvedValueOnce({ ...guardado, ejercicios_omitidos: [31] })
   const usuario = await montar()
   const estocada = ejercicio('Estocada')
-  const observacion = estocada.getByLabelText('Observación del ejercicio')
+  const observacion = estocada.getByLabelText('Observación del ejercicio (opcional)')
   await usuario.type(observacion, 'Ejercicio completo')
   await usuario.click(botonGuardar())
 
   expect(ejercicio().getByText('El ejercicio ya no forma parte de tu rutina.')).toBeVisible()
-  expect(serie(1).getByLabelText('Peso (kg)')).toBeDisabled()
+  expect(serie(1).getByLabelText(/^Peso \(kg\), serie /)).toBeDisabled()
   expect(ejercicio().getByRole('button', { name: 'Agregar serie' })).toBeDisabled()
   expect(observacion).toHaveValue('Ejercicio completo')
   expect(observacion).toBeEnabled()
