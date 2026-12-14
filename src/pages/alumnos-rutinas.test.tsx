@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { ApiError, apiFetch } from '../api/client'
 import type { Alumno, Rutina } from '../types/api'
 import { AlumnosPage } from './AlumnosPage'
@@ -39,11 +39,19 @@ const rutinas: Rutina[] = [
   },
 ]
 
+function EditorDePrueba() {
+  const { rutinaId } = useParams()
+  const { state } = useLocation()
+  const nombre = (state as { nombreAlumno?: string } | null)?.nombreAlumno
+  return <p>{`Editor de la rutina ${rutinaId} de ${nombre}`}</p>
+}
+
 function AppDePrueba() {
   return (
     <Routes>
       <Route path="/alumnos" element={<AlumnosPage />} />
       <Route path="/alumnos/:id/rutinas" element={<RutinasPage />} />
+      <Route path="/alumnos/:id/rutinas/:rutinaId" element={<EditorDePrueba />} />
     </Routes>
   )
 }
@@ -126,6 +134,37 @@ describe('RutinasPage (US-03)', () => {
 
     expect(await screen.findByText('Borrador')).toBeInTheDocument()
     expect(screen.getByText('Sin fechas')).toBeInTheDocument()
+  })
+
+  it('enlaza cada rutina a su editor conservando el nombre del alumno (US-06)', async () => {
+    apiFetchMock.mockResolvedValue(rutinas)
+    const user = userEvent.setup()
+
+    renderizar('/alumnos/1/rutinas', { nombreAlumno: 'Ana Pérez' })
+
+    expect(
+      await screen.findByRole('link', { name: 'Editar rutina Movilidad' }),
+    ).toHaveAttribute('href', '/alumnos/1/rutinas/11')
+    await user.click(screen.getByRole('link', { name: 'Editar rutina Fuerza' }))
+
+    expect(
+      await screen.findByText('Editor de la rutina 10 de Ana Pérez'),
+    ).toBeInTheDocument()
+  })
+
+  it('ofrece “Ver” en una rutina finalizada', async () => {
+    apiFetchMock.mockResolvedValue([
+      { ...rutinas[0], id: 12, nombre: 'Base', situacion: 'FINALIZADA' },
+    ])
+
+    renderizar('/alumnos/1/rutinas', { nombreAlumno: 'Ana Pérez' })
+
+    expect(
+      await screen.findByRole('link', { name: 'Ver rutina Base' }),
+    ).toHaveAttribute('href', '/alumnos/1/rutinas/12')
+    expect(
+      screen.queryByRole('link', { name: /Editar rutina/ }),
+    ).not.toBeInTheDocument()
   })
 
   it('muestra el estado vacío cuando el alumno no tiene rutinas', async () => {

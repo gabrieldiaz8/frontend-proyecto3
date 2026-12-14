@@ -178,21 +178,31 @@ export function RutinasPage() {
                   <p className="tarjeta-enlace-detalle">
                     {formatearFechas(rutina)}
                   </p>
-                  {rutina.situacion === 'BORRADOR' && (
-                    <div className="rutinas-acciones-borrador">
-                      <PublicarRutinaButton
-                        alumnoId={Number(id)}
-                        rutinaId={rutina.id}
-                        nombreRutina={rutina.nombre}
-                        onPublicada={marcarPublicada}
-                      />
-                      <EliminarRutinaButton
-                        rutinaId={rutina.id}
-                        nombreRutina={rutina.nombre}
-                        onEliminada={quitarRutina}
-                      />
-                    </div>
-                  )}
+                  <div className="rutinas-acciones">
+                    <Link
+                      to={`/alumnos/${id}/rutinas/${rutina.id}`}
+                      state={{ nombreAlumno }}
+                      className="boton-secundario rutinas-editar"
+                      aria-label={`${rutina.situacion === 'FINALIZADA' ? 'Ver' : 'Editar'} rutina ${rutina.nombre}`}
+                    >
+                      {rutina.situacion === 'FINALIZADA' ? 'Ver' : 'Editar'}
+                    </Link>
+                    {rutina.situacion === 'BORRADOR' && (
+                      <>
+                        <PublicarRutinaButton
+                          alumnoId={Number(id)}
+                          rutinaId={rutina.id}
+                          nombreRutina={rutina.nombre}
+                          onPublicada={marcarPublicada}
+                        />
+                        <EliminarRutinaButton
+                          rutinaId={rutina.id}
+                          nombreRutina={rutina.nombre}
+                          onEliminada={quitarRutina}
+                        />
+                      </>
+                    )}
+                  </div>
                 </div>
               </li>
             )
