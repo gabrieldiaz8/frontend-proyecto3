@@ -128,3 +128,8 @@ export function configurarRir(
 ): Promise<void> {
   return apiFetch<void>(`/rutinas/${rutinaId}/semanas/${semana}/rir`, { method: 'PUT', body: datos })
 }
+
+/** Copia las series y el RIR de `semana` a la siguiente, reemplazando lo que tenga. Sin cuerpo; 200 sin cuerpo. */
+export function copiarSemana(rutinaId: number, semana: number): Promise<void> {
+  return apiFetch<void>(`/rutinas/${rutinaId}/semanas/${semana}/copiar-a-siguiente`, { method: 'POST' })
+}

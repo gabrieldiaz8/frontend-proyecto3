@@ -9,6 +9,7 @@ import {
   agregarEjercicio,
   configurarRir,
   configurarSeries,
+  copiarSemana,
   crearRutina,
   obtenerRutina,
   quitarDia,
@@ -265,5 +266,34 @@ describe('series y RIR por semana', () => {
     fetchMock.mockResolvedValue(Response.json({ error: mensaje }, { status: 422 }))
 
     await expect(configurarRir(12, 9, { rir: 2 })).rejects.toMatchObject({ status: 422, message: mensaje })
+  })
+})
+
+describe('copiar semana', () => {
+  it('copiarSemana envía POST sin cuerpo a la semana de origen y acepta 200 sin cuerpo', async () => {
+    fetchMock.mockResolvedValue(sinCuerpo(200))
+
+    await expect(copiarSemana(12, 2)).resolves.toBeUndefined()
+    expect(llamada()).toEqual({
+      url: '/api/rutinas/12/semanas/2/copiar-a-siguiente',
+      method: 'POST',
+      cuerpo: undefined,
+    })
+  })
+
+  it('propaga el 422 de la última semana con el mensaje del back', async () => {
+    const mensaje = 'No hay una semana siguiente para copiar.'
+    fetchMock.mockResolvedValue(Response.json({ error: mensaje }, { status: 422 }))
+
+    const copia = copiarSemana(12, 4)
+    await expect(copia).rejects.toBeInstanceOf(ApiError)
+    await expect(copia).rejects.toMatchObject({ status: 422, message: mensaje })
+  })
+
+  it('propaga el 422 de una rutina finalizada', async () => {
+    const mensaje = 'No se puede modificar una rutina finalizada.'
+    fetchMock.mockResolvedValue(Response.json({ error: mensaje }, { status: 422 }))
+
+    await expect(copiarSemana(12, 1)).rejects.toMatchObject({ status: 422, message: mensaje })
   })
 })
