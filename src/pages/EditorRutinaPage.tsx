@@ -6,6 +6,7 @@ import { ErrorMessage, Loading } from '../components/AsyncStates'
 import type { RutinaFuturaResumenResponse, RutinaCompletaResponse } from '../types/api'
 import { EditarDatosRutina, TextoFechaReajustada } from './EditarDatosRutina'
 import { CabeceraRutina } from './CabeceraRutina'
+import { CopiarSemana } from './CopiarSemana'
 import { DiasRutina } from './DiasRutina'
 import { RirSemana } from './RirSemana'
 import './EditorRutinaPage.css'
@@ -89,6 +90,15 @@ function ContenidoRutina({
           key={semana}
           onActualizada={onEstructuraActualizada}
           onEditandoChange={registrarFormulario}
+          rutina={rutina}
+          semana={semana}
+        />
+        <CopiarSemana
+          bloqueado={editandoSemana}
+          onCopiada={(actualizada, semanaDestino) => {
+            onEstructuraActualizada(actualizada)
+            setSemanaElegida(semanaDestino)
+          }}
           rutina={rutina}
           semana={semana}
         />

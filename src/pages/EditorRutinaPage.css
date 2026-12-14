@@ -295,12 +295,30 @@
   border-radius: var(--radio);
 }
 
+/* Copiar la semana a la siguiente (US-08). */
+.editor-rutina-copiar {
+  justify-self: start;
+}
+
+.editor-rutina-copiada {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 4px solid var(--color-primario);
+  border-radius: var(--radio);
+}
+
 @media (min-width: 640px) {
   .editor-rutina-semana {
     grid-template-columns: minmax(0, 18rem) auto;
     align-items: end;
     justify-content: start;
     column-gap: 1.25rem;
+  }
+
+  .editor-rutina-copiada,
+  .editor-rutina-semana .mensaje-error {
+    grid-column: 1 / -1;
   }
 
   .editor-rutina-rir-fila {
