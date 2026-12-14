@@ -3,11 +3,9 @@ import type { FormEvent } from 'react'
 import { ApiError } from '../api/client'
 import { actualizarDia, agregarDia, obtenerRutina, quitarDia } from '../api/rutinas'
 import { EmptyState } from '../components/AsyncStates'
-import type {
-  DiaRutinaResponse,
-  EjercicioRutinaResponse,
-  RutinaCompletaResponse,
-} from '../types/api'
+import type { DiaRutinaResponse, RutinaCompletaResponse } from '../types/api'
+import { AgregarEjercicioDia } from './AgregarEjercicioDia'
+import { EjercicioRutina } from './EjercicioRutina'
 
 interface Props {
   rutina: RutinaCompletaResponse
@@ -16,44 +14,10 @@ interface Props {
 }
 
 /** Hace una escritura y, si sale bien, vuelve a pedir la rutina. Devuelve el mensaje de error o `null`. */
-type Escribir = (operacion: () => Promise<unknown>, mensajeGenerico: string) => Promise<string | null>
+export type Escribir = (operacion: () => Promise<unknown>, mensajeGenerico: string) => Promise<string | null>
 
 const ERROR_AL_REFRESCAR =
   'Se guardó el cambio, pero no se pudo actualizar la rutina mostrada. Recargá la página para verla.'
-
-function EjercicioDeLaSemana({
-  ejercicio,
-  semana,
-}: {
-  ejercicio: EjercicioRutinaResponse
-  semana: number
-}) {
-  // El back solo devuelve las semanas con series cargadas.
-  const series = ejercicio.semanas.find(({ numero }) => numero === semana)?.series ?? []
-
-  return (
-    <article className="editor-rutina-ejercicio">
-      <h4>{ejercicio.ejercicio.nombre}</h4>
-      <p className="editor-rutina-secundario">{ejercicio.ejercicio.grupo_muscular}</p>
-      {series.length === 0 ? (
-        <p className="editor-rutina-secundario">Sin series para esta semana.</p>
-      ) : (
-        <ul className="editor-rutina-series" aria-label={`Series de la semana ${semana}`}>
-          {series.map(({ numero, repeticiones }) => (
-            <li key={numero}>
-              <span>Serie {numero}</span>
-              <strong>{repeticiones} reps.</strong>
-            </li>
-          ))}
-        </ul>
-      )}
-      {ejercicio.descanso_segundos !== null && <p>Descanso: {ejercicio.descanso_segundos} s</p>}
-      {ejercicio.indicaciones !== null && ejercicio.indicaciones !== '' && (
-        <p className="editor-rutina-descripcion">{ejercicio.indicaciones}</p>
-      )}
-    </article>
-  )
-}
 
 function ConfirmarQuitarDia({
   dia,
@@ -229,7 +193,7 @@ function DiaDeEntrenamiento({
       )}
 
       {editable && !renombrando && (
-        <div className="editor-rutina-dia-acciones">
+        <div className="editor-rutina-acciones-fila">
           {!esPrimero && (
             <button
               aria-label={`Subir ${dia.nombre}`}
@@ -290,12 +254,25 @@ function DiaDeEntrenamiento({
         <p className="editor-rutina-secundario">Este día todavía no tiene ejercicios.</p>
       ) : (
         <ol className="editor-rutina-ejercicios">
-          {dia.ejercicios.map((ejercicio) => (
+          {dia.ejercicios.map((ejercicio, indice) => (
             <li key={ejercicio.ejercicio_rutina_id}>
-              <EjercicioDeLaSemana ejercicio={ejercicio} semana={semana} />
+              <EjercicioRutina
+                editable={editable}
+                ejercicio={ejercicio}
+                escribir={escribir}
+                esPrimero={indice === 0}
+                esUltimo={indice === dia.ejercicios.length - 1}
+                ocupado={ocupado}
+                rutinaId={rutinaId}
+                semana={semana}
+              />
             </li>
           ))}
         </ol>
+      )}
+
+      {editable && (
+        <AgregarEjercicioDia dia={dia} escribir={escribir} ocupado={ocupado} rutinaId={rutinaId} />
       )}
 
       {confirmandoQuitar && (

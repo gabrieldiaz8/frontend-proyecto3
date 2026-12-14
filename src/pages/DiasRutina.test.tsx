@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '../api/client'
-import { actualizarDia, agregarDia, obtenerRutina, quitarDia } from '../api/rutinas'
+import { actualizarDia, agregarDia, obtenerRutina, quitarDia, quitarEjercicio } from '../api/rutinas'
 import type { RutinaCompletaResponse } from '../types/api'
 import { DiasRutina } from './DiasRutina'
 
@@ -12,6 +12,7 @@ const agregarMock = vi.mocked(agregarDia)
 const actualizarMock = vi.mocked(actualizarDia)
 const quitarMock = vi.mocked(quitarDia)
 const obtenerMock = vi.mocked(obtenerRutina)
+const quitarEjercicioMock = vi.mocked(quitarEjercicio)
 
 const rutinaDePrueba = (cambios: Partial<RutinaCompletaResponse> = {}): RutinaCompletaResponse => ({
   id: 12,
@@ -294,5 +295,19 @@ describe('DiasRutina', () => {
     expect(await within(dialogo).findByRole('alert')).toHaveTextContent('La rutina está finalizada.')
     expect(within(dialogo).getByRole('button', { name: 'Sí, quitar día' })).toBeEnabled()
     expect(onActualizada).not.toHaveBeenCalled()
+  })
+
+  it('vuelve a pedir la rutina después de una acción sobre un ejercicio', async () => {
+    const usuario = userEvent.setup()
+    quitarEjercicioMock.mockResolvedValue(undefined)
+    obtenerMock.mockResolvedValue(rutinaRecargada)
+    const { onActualizada } = montar()
+
+    const diaA = tarjetaDe('Día A - Piernas')
+    expect(within(diaA).getByRole('button', { name: 'Agregar ejercicio a Día A - Piernas' })).toBeInTheDocument()
+    await usuario.click(within(diaA).getByRole('button', { name: 'Quitar Prensa 45°' }))
+
+    expect(quitarEjercicioMock).toHaveBeenCalledExactlyOnceWith(12, 41)
+    expect(onActualizada).toHaveBeenCalledExactlyOnceWith(rutinaRecargada)
   })
 })

@@ -111,13 +111,13 @@
 }
 
 /* Gestión de días (US-06, iteración 3). */
-.editor-rutina-dia-acciones {
+.editor-rutina-acciones-fila {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.editor-rutina-dia-acciones .boton-secundario {
+.editor-rutina-acciones-fila .boton-secundario {
   flex: 1 1 auto;
 }
 
@@ -178,6 +178,58 @@
   margin-top: 0.5rem;
 }
 
+/* Ejercicios de cada día (US-06, iteración 4). */
+.editor-rutina-editar-ejercicio {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.editor-rutina-editar-ejercicio .acciones {
+  margin-top: 0;
+}
+
+.editor-rutina-buscador {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-borde);
+}
+
+.editor-rutina-buscador .filtros,
+.editor-rutina-buscador .lista {
+  margin: 0;
+}
+
+.editor-rutina-buscador .acciones {
+  margin-top: 0;
+}
+
+.editor-rutina-buscador-cabecera,
+.editor-rutina-resultado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.editor-rutina-resultado {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background-color: var(--color-fondo);
+}
+
+.editor-rutina-resultado .boton {
+  flex: 0 0 auto;
+}
+
+.editor-rutina-agregado {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-borde);
+  border-left: 4px solid var(--color-primario);
+  border-radius: var(--radio);
+}
+
 @media (min-width: 640px) {
   .editor-rutina-semana {
     grid-template-columns: minmax(0, 18rem) auto;
@@ -190,7 +242,7 @@
     padding-bottom: 0.75rem;
   }
 
-  .editor-rutina-dia-acciones .boton-secundario {
+  .editor-rutina-acciones-fila .boton-secundario {
     flex: 0 0 auto;
   }
 
@@ -205,5 +257,17 @@
   .editor-rutina-dialogo-acciones {
     flex-direction: row;
     justify-content: flex-end;
+  }
+
+  .editor-rutina-abrir-buscador {
+    justify-self: start;
+  }
+
+  .editor-rutina-buscador .filtros {
+    flex-direction: row;
+  }
+
+  .editor-rutina-buscador .filtros .campo {
+    flex: 1 1 0;
   }
 }
