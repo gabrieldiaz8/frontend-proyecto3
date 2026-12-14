@@ -255,3 +255,18 @@ export interface ActualizarEjercicioRutinaRequest {
   descanso_segundos?: number | null
   indicaciones?: string | null
 }
+
+/** Una serie planificada: el número lo da su posición en la lista; no hay peso planificado. */
+export interface SeriePlanificadaRequest {
+  repeticiones: number
+}
+
+/** PUT /rutinas/{id}/ejercicios/{ejercicio_rutina_id}/semanas/{semana}. Reemplaza todas las series de esa semana; `[]` las borra. */
+export interface ConfigurarSeriesRequest {
+  series: SeriePlanificadaRequest[]
+}
+
+/** PUT /rutinas/{id}/semanas/{semana}/rir. Único para toda la semana; `null` lo borra. */
+export interface ConfigurarRirRequest {
+  rir: number | null
+}

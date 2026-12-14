@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '../api/client'
-import { actualizarEjercicio, quitarEjercicio } from '../api/rutinas'
+import { actualizarEjercicio, configurarSeries, quitarEjercicio } from '../api/rutinas'
 import type { EjercicioRutinaResponse } from '../types/api'
 import type { Escribir } from './DiasRutina'
 import { EjercicioRutina } from './EjercicioRutina'
@@ -11,6 +11,7 @@ vi.mock('../api/rutinas')
 
 const actualizarMock = vi.mocked(actualizarEjercicio)
 const quitarMock = vi.mocked(quitarEjercicio)
+const seriesMock = vi.mocked(configurarSeries)
 
 const sentadilla = (cambios: Partial<EjercicioRutinaResponse> = {}): EjercicioRutinaResponse => ({
   ejercicio_rutina_id: 40,
@@ -40,9 +41,11 @@ const montar = (
     esPrimero: boolean
     esUltimo: boolean
     ocupado: boolean
+    semana: number
   }> = {},
 ) => {
   const escribir = escribirDePrueba()
+  const onEditandoSemana = vi.fn()
   render(
     <EjercicioRutina
       editable={props.editable ?? true}
@@ -51,11 +54,12 @@ const montar = (
       esPrimero={props.esPrimero ?? false}
       esUltimo={props.esUltimo ?? false}
       ocupado={props.ocupado ?? false}
+      onEditandoSemana={onEditandoSemana}
       rutinaId={12}
-      semana={1}
+      semana={props.semana ?? 1}
     />,
   )
-  return { escribir }
+  return { escribir, onEditandoSemana }
 }
 
 beforeEach(() => {
@@ -200,8 +204,159 @@ describe('EjercicioRutina', () => {
   it('deshabilita las acciones mientras otra escritura está en curso', () => {
     montar({ ocupado: true })
 
-    for (const nombre of ['Subir', 'Bajar', 'Editar', 'Quitar']) {
+    for (const nombre of ['Subir', 'Bajar', 'Editar', 'Editar series de', 'Quitar']) {
       expect(screen.getByRole('button', { name: `${nombre} Sentadilla` })).toBeDisabled()
     }
+  })
+
+  describe('series de la semana', () => {
+    const conSeries = sentadilla({
+      semanas: [
+        { numero: 1, series: [{ numero: 1, repeticiones: 10 }, { numero: 2, repeticiones: 8 }] },
+      ],
+    })
+
+    const abrirSeries = async (usuario: ReturnType<typeof userEvent.setup>) => {
+      await usuario.click(screen.getByRole('button', { name: 'Editar series de Sentadilla' }))
+      return screen.getByRole('group', { name: /Series de Sentadilla, semana/ })
+    }
+
+    it('no ofrece editar series en una rutina que no se puede modificar', () => {
+      montar({ editable: false })
+      expect(screen.queryByRole('button', { name: 'Editar series de Sentadilla' })).not.toBeInTheDocument()
+    })
+
+    it('abre el formulario con las series de la semana y avisa que se está editando', async () => {
+      const usuario = userEvent.setup()
+      const { onEditandoSemana } = montar({ ejercicio: conSeries })
+
+      const grupo = await abrirSeries(usuario)
+      expect(within(grupo).getByRole('spinbutton', { name: 'Repeticiones de la serie 1' })).toHaveValue(10)
+      expect(within(grupo).getByRole('spinbutton', { name: 'Repeticiones de la serie 1' })).toHaveFocus()
+      expect(within(grupo).getByRole('spinbutton', { name: 'Repeticiones de la serie 2' })).toHaveValue(8)
+      expect(onEditandoSemana).toHaveBeenLastCalledWith(true)
+      expect(screen.queryByRole('button', { name: 'Quitar Sentadilla' })).not.toBeInTheDocument()
+      // US-07 criterio 6: no se planifican pesos.
+      expect(within(grupo).queryByRole('spinbutton', { name: /peso/i })).not.toBeInTheDocument()
+    })
+
+    it('agrega, cambia y quita series y manda la lista completa de la semana', async () => {
+      const usuario = userEvent.setup()
+      seriesMock.mockResolvedValue(undefined)
+      const { escribir, onEditandoSemana } = montar({ ejercicio: conSeries, semana: 1 })
+
+      await abrirSeries(usuario)
+      await usuario.click(screen.getByRole('button', { name: 'Agregar serie' }))
+      const nueva = screen.getByRole('spinbutton', { name: 'Repeticiones de la serie 3' })
+      expect(nueva).toHaveFocus()
+      await usuario.type(nueva, '6')
+
+      await usuario.click(screen.getByRole('button', { name: 'Quitar serie 1' }))
+      expect(screen.getByRole('button', { name: 'Agregar serie' })).toHaveFocus()
+      const primera = screen.getByRole('spinbutton', { name: 'Repeticiones de la serie 1' })
+      expect(primera).toHaveValue(8)
+      await usuario.clear(primera)
+      await usuario.type(primera, '12')
+
+      await usuario.click(screen.getByRole('button', { name: 'Guardar series' }))
+
+      expect(seriesMock).toHaveBeenCalledExactlyOnceWith(12, 40, 1, {
+        series: [{ repeticiones: 12 }, { repeticiones: 6 }],
+      })
+      expect(escribir).toHaveBeenCalledWith(expect.any(Function), 'No se pudieron guardar las series.')
+      expect(screen.queryByRole('group')).not.toBeInTheDocument()
+      expect(onEditandoSemana).toHaveBeenLastCalledWith(false)
+    })
+
+    it('manda la lista vacía al quitar todas las series', async () => {
+      const usuario = userEvent.setup()
+      seriesMock.mockResolvedValue(undefined)
+      montar({ semana: 1 })
+
+      await abrirSeries(usuario)
+      await usuario.click(screen.getByRole('button', { name: 'Quitar serie 1' }))
+      expect(screen.getByText('Sin series. Si guardás así, la semana queda sin series.')).toBeInTheDocument()
+      await usuario.click(screen.getByRole('button', { name: 'Guardar series' }))
+
+      expect(seriesMock).toHaveBeenCalledExactlyOnceWith(12, 40, 1, { series: [] })
+    })
+
+    it('carga series en una semana que no tenía', async () => {
+      const usuario = userEvent.setup()
+      seriesMock.mockResolvedValue(undefined)
+      montar({ semana: 2 })
+
+      expect(screen.getByText('Sin series para esta semana.')).toBeInTheDocument()
+      await abrirSeries(usuario)
+      expect(screen.getByRole('button', { name: 'Agregar serie' })).toHaveFocus()
+      await usuario.click(screen.getByRole('button', { name: 'Agregar serie' }))
+      await usuario.type(screen.getByRole('spinbutton', { name: 'Repeticiones de la serie 1' }), '15')
+      await usuario.click(screen.getByRole('button', { name: 'Guardar series' }))
+
+      expect(seriesMock).toHaveBeenCalledExactlyOnceWith(12, 40, 2, { series: [{ repeticiones: 15 }] })
+    })
+
+    it('no manda nada si las series no cambiaron y permite cancelar', async () => {
+      const usuario = userEvent.setup()
+      const { onEditandoSemana } = montar({ ejercicio: conSeries })
+
+      await abrirSeries(usuario)
+      await usuario.click(screen.getByRole('button', { name: 'Guardar series' }))
+      expect(screen.queryByRole('group')).not.toBeInTheDocument()
+
+      await abrirSeries(usuario)
+      await usuario.click(screen.getByRole('button', { name: 'Agregar serie' }))
+      await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))
+      expect(screen.queryByRole('group')).not.toBeInTheDocument()
+      expect(screen.getByRole('list', { name: 'Series de la semana 1' }).children).toHaveLength(2)
+
+      expect(seriesMock).not.toHaveBeenCalled()
+      expect(onEditandoSemana).toHaveBeenLastCalledWith(false)
+    })
+
+    it('mantiene el formulario abierto y muestra el error del back', async () => {
+      const usuario = userEvent.setup()
+      const mensaje = 'Las repeticiones no pueden superar las 1000.'
+      seriesMock.mockRejectedValue(new ApiError(422, mensaje))
+      montar()
+
+      await abrirSeries(usuario)
+      const campo = screen.getByRole('spinbutton', { name: 'Repeticiones de la serie 1' })
+      await usuario.clear(campo)
+      await usuario.type(campo, '1001')
+      await usuario.click(screen.getByRole('button', { name: 'Guardar series' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(mensaje)
+      expect(screen.getByRole('spinbutton', { name: 'Repeticiones de la serie 1' })).toHaveValue(1001)
+    })
+
+    it('manda un campo vacío como 0 para que el back responda su mensaje', async () => {
+      const usuario = userEvent.setup()
+      seriesMock.mockRejectedValue(
+        new ApiError(422, 'Las repeticiones deben ser un número entero mayor a 0.'),
+      )
+      montar()
+
+      await abrirSeries(usuario)
+      await usuario.click(screen.getByRole('button', { name: 'Agregar serie' }))
+      await usuario.click(screen.getByRole('button', { name: 'Guardar series' }))
+
+      expect(seriesMock).toHaveBeenCalledExactlyOnceWith(12, 40, 1, {
+        series: [{ repeticiones: 10 }, { repeticiones: 0 }],
+      })
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Las repeticiones deben ser un número entero mayor a 0.',
+      )
+    })
+
+    it('avisa que dejó de editar si el ejercicio desaparece con el formulario abierto', async () => {
+      const usuario = userEvent.setup()
+      const { onEditandoSemana } = montar()
+
+      await abrirSeries(usuario)
+      expect(onEditandoSemana).toHaveBeenLastCalledWith(true)
+      cleanup()
+      expect(onEditandoSemana).toHaveBeenLastCalledWith(false)
+    })
   })
 })

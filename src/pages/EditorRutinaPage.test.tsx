@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
-import { agregarDia, obtenerRutina } from '../api/rutinas'
+import { agregarDia, configurarSeries, copiarSemana, obtenerRutina } from '../api/rutinas'
 import type { RutinaCompletaResponse } from '../types/api'
 import { EditorRutinaPage } from './EditorRutinaPage'
 
@@ -85,6 +85,8 @@ const montar = (props: { alumnoId?: number; rutinaId?: number; nombreAlumno?: st
 beforeEach(() => {
   obtenerMock.mockReset()
   agregarDiaMock.mockReset()
+  vi.mocked(configurarSeries).mockReset()
+  vi.mocked(copiarSemana).mockReset()
 })
 
 describe('EditorRutinaPage', () => {
@@ -264,5 +266,109 @@ describe('EditorRutinaPage', () => {
     expect(await screen.findByRole('region', { name: 'Día C - Brazos' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Semana' })).toHaveValue('2')
     expect(obtenerMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('no deja cambiar de semana mientras se edita el RIR', async () => {
+    const usuario = userEvent.setup()
+    obtenerMock.mockResolvedValue(rutinaDePrueba())
+
+    montar()
+
+    const selector = await screen.findByRole('combobox', { name: 'Semana' })
+    await usuario.selectOptions(selector, '2')
+    await usuario.click(screen.getByRole('button', { name: 'Editar RIR de la semana 2' }))
+
+    expect(selector).toBeDisabled()
+    expect(selector).toHaveAccessibleDescription('Guardá o cancelá los cambios para cambiar de semana.')
+    expect(screen.getByRole('spinbutton', { name: 'RIR de la semana 2' })).toHaveValue(null)
+
+    await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(selector).toBeEnabled()
+    expect(selector).toHaveValue('2')
+  })
+
+  it('bloquea el cambio de semana hasta cerrar todos los formularios de la semana', async () => {
+    const usuario = userEvent.setup()
+    obtenerMock.mockResolvedValue(rutinaDePrueba())
+
+    montar()
+
+    const selector = await screen.findByRole('combobox', { name: 'Semana' })
+    await usuario.click(screen.getByRole('button', { name: 'Editar series de Sentadilla' }))
+    await usuario.click(screen.getByRole('button', { name: 'Editar RIR de la semana 1' }))
+    expect(selector).toBeDisabled()
+
+    const rir = screen.getByRole('spinbutton', { name: 'RIR de la semana 1' }).closest('form')
+    await usuario.click(within(rir as HTMLFormElement).getByRole('button', { name: 'Cancelar' }))
+    expect(selector).toBeDisabled()
+
+    await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(selector).toBeEnabled()
+  })
+
+  it('guarda las series de la semana elegida y muestra la rutina actualizada', async () => {
+    const usuario = userEvent.setup()
+    const conSeriesNuevas = rutinaDePrueba()
+    conSeriesNuevas.dias[0].ejercicios[0].semanas = [
+      { numero: 1, series: [{ numero: 1, repeticiones: 10 }, { numero: 2, repeticiones: 8 }] },
+      { numero: 2, series: [{ numero: 1, repeticiones: 6 }, { numero: 2, repeticiones: 5 }] },
+    ]
+    obtenerMock.mockResolvedValueOnce(rutinaDePrueba()).mockResolvedValueOnce(conSeriesNuevas)
+    vi.mocked(configurarSeries).mockResolvedValue(undefined)
+
+    montar()
+
+    await usuario.selectOptions(await screen.findByRole('combobox', { name: 'Semana' }), '2')
+    await usuario.click(screen.getByRole('button', { name: 'Editar series de Sentadilla' }))
+    await usuario.click(screen.getByRole('button', { name: 'Agregar serie' }))
+    await usuario.type(screen.getByRole('spinbutton', { name: 'Repeticiones de la serie 2' }), '5')
+    await usuario.click(screen.getByRole('button', { name: 'Guardar series' }))
+
+    expect(configurarSeries).toHaveBeenCalledExactlyOnceWith(12, 40, 2, {
+      series: [{ repeticiones: 6 }, { repeticiones: 5 }],
+    })
+    const series = await screen.findByRole('list', { name: 'Series de la semana 2' })
+    expect(within(series).getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByRole('combobox', { name: 'Semana' })).toBeEnabled()
+    expect(screen.getByRole('combobox', { name: 'Semana' })).toHaveValue('2')
+  })
+
+  it('después de copiar la semana muestra la semana destino actualizada', async () => {
+    const usuario = userEvent.setup()
+    const copiada = rutinaDePrueba()
+    copiada.dias[0].ejercicios[0].semanas = [
+      { numero: 1, series: [{ numero: 1, repeticiones: 10 }, { numero: 2, repeticiones: 8 }] },
+      { numero: 2, series: [{ numero: 1, repeticiones: 10 }, { numero: 2, repeticiones: 8 }] },
+    ]
+    copiada.semanas = [
+      { numero: 1, rir: 2 },
+      { numero: 2, rir: 2 },
+    ]
+    obtenerMock.mockResolvedValueOnce(rutinaDePrueba()).mockResolvedValueOnce(copiada)
+    vi.mocked(copiarSemana).mockResolvedValue(undefined)
+
+    montar()
+
+    await usuario.click(await screen.findByRole('button', { name: 'Copiar a la semana 2' }))
+    await usuario.click(screen.getByRole('button', { name: 'Sí, reemplazar' }))
+
+    expect(copiarSemana).toHaveBeenCalledExactlyOnceWith(12, 1)
+    expect(await screen.findByRole('status')).toHaveTextContent('Se copió la semana 1 a la semana 2.')
+    expect(screen.getByRole('status')).toHaveFocus()
+    expect(screen.getByRole('combobox', { name: 'Semana' })).toHaveValue('2')
+    expect(screen.getByText(/RIR de la semana/)).toHaveTextContent('RIR de la semana: 2')
+    const series = screen.getByRole('list', { name: 'Series de la semana 2' })
+    expect(within(series).getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Copiar a la semana 3' })).toBeInTheDocument()
+  })
+
+  it('no deja copiar la semana mientras se edita el RIR', async () => {
+    const usuario = userEvent.setup()
+    obtenerMock.mockResolvedValue(rutinaDePrueba())
+
+    montar()
+
+    await usuario.click(await screen.findByRole('button', { name: 'Editar RIR de la semana 1' }))
+    expect(screen.getByRole('button', { name: 'Copiar a la semana 2' })).toBeDisabled()
   })
 })

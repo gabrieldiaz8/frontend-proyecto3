@@ -3,6 +3,8 @@ import type {
   ActualizarEjercicioRutinaRequest,
   AgregarEjercicioRequest,
   AgregarEjercicioResponse,
+  ConfigurarRirRequest,
+  ConfigurarSeriesRequest,
   CrearDiaRequest,
   CrearDiaResponse,
   CrearRutinaRequest,
@@ -105,4 +107,29 @@ export function quitarEjercicio(rutinaId: number, ejercicioRutinaId: number): Pr
   return apiFetch<void>(`/rutinas/${rutinaId}/ejercicios/${ejercicioRutinaId}`, {
     method: 'DELETE',
   })
+}
+
+export function configurarSeries(
+  rutinaId: number,
+  ejercicioRutinaId: number,
+  semana: number,
+  datos: ConfigurarSeriesRequest,
+): Promise<void> {
+  return apiFetch<void>(`/rutinas/${rutinaId}/ejercicios/${ejercicioRutinaId}/semanas/${semana}`, {
+    method: 'PUT',
+    body: datos,
+  })
+}
+
+export function configurarRir(
+  rutinaId: number,
+  semana: number,
+  datos: ConfigurarRirRequest,
+): Promise<void> {
+  return apiFetch<void>(`/rutinas/${rutinaId}/semanas/${semana}/rir`, { method: 'PUT', body: datos })
+}
+
+/** Copia las series y el RIR de `semana` a la siguiente, reemplazando lo que tenga. Sin cuerpo; 200 sin cuerpo. */
+export function copiarSemana(rutinaId: number, semana: number): Promise<void> {
+  return apiFetch<void>(`/rutinas/${rutinaId}/semanas/${semana}/copiar-a-siguiente`, { method: 'POST' })
 }
