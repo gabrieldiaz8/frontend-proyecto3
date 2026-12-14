@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RutinasPage } from './RutinasPage'
+import { hoyCalendario } from './fecha-registro'
 
 const borrador = {
   id: 12,
@@ -47,10 +48,13 @@ function montarPagina() {
   )
 }
 
-const prepararRespuestasPublicacion = (respuestaPublicacion = respuesta(200, futura)) => {
+const prepararRespuestasPublicacion = (
+  respuestaPublicacion = respuesta(200, futura),
+  fechaPropuesta = '2026-12-20',
+) => {
   fetchMock
     .mockResolvedValueOnce(respuesta(200, [borrador]))
-    .mockResolvedValueOnce(respuesta(200, { fecha_inicio: '2026-12-20' }))
+    .mockResolvedValueOnce(respuesta(200, { fecha_inicio: fechaPropuesta }))
     .mockResolvedValueOnce(respuesta(200, { duracion_semanas: 4 }))
     .mockResolvedValueOnce(respuestaPublicacion)
 }
@@ -66,7 +70,7 @@ afterEach(() => {
 })
 
 describe('US-09: publicar rutina desde la lista', () => {
-  it('muestra la propuesta y el fin calculado, y acepta la fecha propuesta sin fijarla', async () => {
+  it('muestra la propuesta y calcula el fin como fecha calendario', async () => {
     const usuario = userEvent.setup()
     prepararRespuestasPublicacion()
     montarPagina()
@@ -93,6 +97,62 @@ describe('US-09: publicar rutina desde la lista', () => {
     )
     expect(await screen.findByText('Futura')).toBeVisible()
     expect(screen.getByText('20/12/2026 al 16/01/2027')).toBeVisible()
+  })
+
+  it('no fija la fecha si se cambia y luego se vuelve a la propuesta', async () => {
+    const usuario = userEvent.setup()
+    prepararRespuestasPublicacion()
+    montarPagina()
+
+    await usuario.click(
+      await screen.findByRole('button', { name: 'Publicar rutina Fuerza inicial' }),
+    )
+    const dialogo = await screen.findByRole('dialog', { name: 'Publicar rutina' })
+    const campoFecha = within(dialogo).getByLabelText('Fecha de inicio')
+
+    fireEvent.change(campoFecha, { target: { value: '2026-12-22' } })
+    fireEvent.change(campoFecha, { target: { value: '2026-12-20' } })
+    await usuario.click(
+      within(dialogo).getByRole('button', { name: 'Confirmar publicación' }),
+    )
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/rutinas/12/publicar',
+        expect.objectContaining({ method: 'POST', body: '{}' }),
+      ),
+    )
+  })
+
+  it('muestra la rutina como vigente si el backend publica con inicio hoy', async () => {
+    const usuario = userEvent.setup()
+    const hoy = hoyCalendario()
+    const fechaFin = sumarDiasPrueba(hoy, 27)
+    const formatear = (fecha: string) => {
+      const [anio, mes, dia] = fecha.split('-')
+      return `${dia}/${mes}/${anio}`
+    }
+    prepararRespuestasPublicacion(
+      respuesta(200, {
+        ...futura,
+        situacion: 'VIGENTE',
+        fecha_inicio: hoy,
+        fecha_fin: fechaFin,
+      }),
+      hoy,
+    )
+    montarPagina()
+
+    await usuario.click(
+      await screen.findByRole('button', { name: 'Publicar rutina Fuerza inicial' }),
+    )
+    const dialogo = await screen.findByRole('dialog', { name: 'Publicar rutina' })
+    await usuario.click(
+      within(dialogo).getByRole('button', { name: 'Confirmar publicación' }),
+    )
+
+    expect(await screen.findByText('Vigente')).toBeVisible()
+    expect(screen.getByText(`${formatear(hoy)} al ${formatear(fechaFin)}`)).toBeVisible()
   })
 
   it('envía una fecha elegida manualmente', async () => {
@@ -151,3 +211,9 @@ describe('US-09: publicar rutina desde la lista', () => {
     expect(screen.getByText('Borrador')).toBeVisible()
   })
 })
+
+function sumarDiasPrueba(fecha: string, dias: number): string {
+  const calendario = new Date(`${fecha}T00:00:00.000Z`)
+  calendario.setUTCDate(calendario.getUTCDate() + dias)
+  return calendario.toISOString().slice(0, 10)
+}

@@ -6,8 +6,10 @@ import { EmptyState, ErrorMessage, Loading } from '../components/AsyncStates'
 import type {
   DiaRutinaResponse,
   EjercicioRutinaResponse,
+  RutinaFuturaResumenResponse,
   RutinaCompletaResponse,
 } from '../types/api'
+import { EditarDatosRutina, TextoFechaReajustada } from './EditarDatosRutina'
 import { CabeceraRutina } from './CabeceraRutina'
 import './EditorRutinaPage.css'
 
@@ -78,9 +80,16 @@ function DiaDeEntrenamiento({ dia, semana }: { dia: DiaRutinaResponse; semana: n
 function ContenidoRutina({
   rutina,
   nombreAlumno,
+  rutinaFuturaReajustada,
+  onRutinaActualizada,
 }: {
   rutina: RutinaCompletaResponse
   nombreAlumno?: string
+  rutinaFuturaReajustada: RutinaFuturaResumenResponse | null
+  onRutinaActualizada: (
+    rutina: RutinaCompletaResponse,
+    rutinaFutura?: RutinaFuturaResumenResponse,
+  ) => void
 }) {
   const [semanaElegida, setSemanaElegida] = useState(1)
   // Si la duración baja (US-10), la semana elegida no puede quedar afuera de la rutina.
@@ -91,6 +100,10 @@ function ContenidoRutina({
   return (
     <>
       <CabeceraRutina rutina={rutina} nombreAlumno={nombreAlumno} />
+      <EditarDatosRutina rutina={rutina} onGuardada={onRutinaActualizada} />
+      {rutinaFuturaReajustada !== null && (
+        <TextoFechaReajustada rutina={rutinaFuturaReajustada} />
+      )}
 
       {rutina.situacion === 'FINALIZADA' && (
         <p className="editor-rutina-aviso">La rutina está finalizada y no se puede modificar.</p>
@@ -133,6 +146,8 @@ function ContenidoRutina({
 export function EditorRutinaPage({ alumnoId, rutinaId, nombreAlumno }: Props) {
   const [consulta, setConsulta] = useState<Consulta>({ estado: 'cargando' })
   const [recarga, setRecarga] = useState(0)
+  const [rutinaFuturaReajustada, setRutinaFuturaReajustada] =
+    useState<RutinaFuturaResumenResponse | null>(null)
 
   useEffect(() => {
     let activo = true
@@ -162,7 +177,16 @@ export function EditorRutinaPage({ alumnoId, rutinaId, nombreAlumno }: Props) {
 
   const reintentar = () => {
     setConsulta({ estado: 'cargando' })
+    setRutinaFuturaReajustada(null)
     setRecarga((valor) => valor + 1)
+  }
+
+  const actualizarRutina = (
+    rutina: RutinaCompletaResponse,
+    rutinaFutura?: RutinaFuturaResumenResponse,
+  ) => {
+    setConsulta({ estado: 'lista', rutina })
+    setRutinaFuturaReajustada(rutinaFutura ?? null)
   }
 
   return (
@@ -183,7 +207,12 @@ export function EditorRutinaPage({ alumnoId, rutinaId, nombreAlumno }: Props) {
         />
       )}
       {consulta.estado === 'lista' && (
-        <ContenidoRutina rutina={consulta.rutina} nombreAlumno={nombreAlumno} />
+        <ContenidoRutina
+          rutina={consulta.rutina}
+          nombreAlumno={nombreAlumno}
+          rutinaFuturaReajustada={rutinaFuturaReajustada}
+          onRutinaActualizada={actualizarRutina}
+        />
       )}
     </div>
   )

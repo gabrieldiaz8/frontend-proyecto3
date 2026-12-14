@@ -8,6 +8,8 @@ import type {
   CrearRutinaRequest,
   CrearRutinaResponse,
   DuracionRutinaResponse,
+  ModificarRutinaRequest,
+  ModificarRutinaResponse,
   PropuestaFechaInicioResponse,
   PublicarRutinaRequest,
   PublicarRutinaResponse,
@@ -49,6 +51,16 @@ export function publicarRutina(
 
 export function obtenerRutina(rutinaId: number): Promise<RutinaCompletaResponse> {
   return apiFetch<RutinaCompletaResponse>(`/rutinas/${rutinaId}`)
+}
+
+export function modificarRutina(
+  rutinaId: number,
+  datos: ModificarRutinaRequest,
+): Promise<ModificarRutinaResponse> {
+  return apiFetch<ModificarRutinaResponse>(`/rutinas/${rutinaId}`, {
+    method: 'PATCH',
+    body: datos,
+  })
 }
 
 export function agregarDia(rutinaId: number, datos: CrearDiaRequest): Promise<CrearDiaResponse> {
