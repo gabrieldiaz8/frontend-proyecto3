@@ -7,6 +7,8 @@ import {
   actualizarEjercicio,
   agregarDia,
   agregarEjercicio,
+  configurarRir,
+  configurarSeries,
   crearRutina,
   obtenerRutina,
   quitarDia,
@@ -211,5 +213,57 @@ describe('ejercicios de la rutina', () => {
       status: 422,
       message: mensaje,
     })
+  })
+})
+
+describe('series y RIR por semana', () => {
+  it('configurarSeries envía PUT con la lista completa de la semana y acepta 200 sin cuerpo', async () => {
+    fetchMock.mockResolvedValue(sinCuerpo(200))
+
+    await expect(
+      configurarSeries(12, 40, 2, { series: [{ repeticiones: 10 }, { repeticiones: 8 }] }),
+    ).resolves.toBeUndefined()
+    expect(llamada()).toEqual({
+      url: '/api/rutinas/12/ejercicios/40/semanas/2',
+      method: 'PUT',
+      cuerpo: { series: [{ repeticiones: 10 }, { repeticiones: 8 }] },
+    })
+  })
+
+  it('configurarSeries envía la lista vacía para dejar la semana sin series', async () => {
+    fetchMock.mockResolvedValue(sinCuerpo(200))
+
+    await configurarSeries(12, 40, 1, { series: [] })
+    expect(llamada().cuerpo).toEqual({ series: [] })
+  })
+
+  it('configurarRir envía PUT con el RIR de la semana y acepta 200 sin cuerpo', async () => {
+    fetchMock.mockResolvedValue(sinCuerpo(200))
+
+    await expect(configurarRir(12, 3, { rir: 0 })).resolves.toBeUndefined()
+    expect(llamada()).toEqual({ url: '/api/rutinas/12/semanas/3/rir', method: 'PUT', cuerpo: { rir: 0 } })
+  })
+
+  it('configurarRir envía null para borrar el RIR', async () => {
+    fetchMock.mockResolvedValue(sinCuerpo(200))
+
+    await configurarRir(12, 3, { rir: null })
+    expect(llamada().cuerpo).toEqual({ rir: null })
+  })
+
+  it('propaga el 422 de repeticiones inválidas con el mensaje del back', async () => {
+    const mensaje = 'Las repeticiones no pueden superar las 1000.'
+    fetchMock.mockResolvedValue(Response.json({ error: mensaje }, { status: 422 }))
+
+    const envio = configurarSeries(12, 40, 1, { series: [{ repeticiones: 1001 }] })
+    await expect(envio).rejects.toBeInstanceOf(ApiError)
+    await expect(envio).rejects.toMatchObject({ status: 422, message: mensaje })
+  })
+
+  it('propaga el 422 de una semana fuera de la rutina', async () => {
+    const mensaje = 'La semana no es válida.'
+    fetchMock.mockResolvedValue(Response.json({ error: mensaje }, { status: 422 }))
+
+    await expect(configurarRir(12, 9, { rir: 2 })).rejects.toMatchObject({ status: 422, message: mensaje })
   })
 })
