@@ -13,7 +13,14 @@
   color: var(--color-sobre-primario);
 }
 
-.rutinas-acciones-borrador {
+/* Enlace al editor de la rutina (US-06): "Ver" si está finalizada, porque ahí el editor es de solo lectura. */
+.rutinas-editar {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.rutinas-acciones {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
