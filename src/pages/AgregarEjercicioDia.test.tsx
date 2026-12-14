@@ -53,9 +53,15 @@ const montar = (ocupado = false) => {
   return { escribir, conDia }
 }
 
-const abrir = async (usuario: ReturnType<typeof userEvent.setup>) => {
+// Abre el buscador y, salvo que se pida lo contrario, elige un grupo para que aparezcan resultados.
+const abrir = async (usuario: ReturnType<typeof userEvent.setup>, filtrar = true) => {
   await usuario.click(screen.getByRole('button', { name: 'Agregar ejercicio a Día A - Piernas' }))
-  return screen.getByRole('region', { name: 'Agregar ejercicio a Día A - Piernas' })
+  const panel = screen.getByRole('region', { name: 'Agregar ejercicio a Día A - Piernas' })
+  if (filtrar) {
+    await within(panel).findByRole('option', { name: 'Piernas' })
+    await usuario.selectOptions(within(panel).getByRole('combobox', { name: 'Grupo muscular' }), 'Piernas')
+  }
+  return panel
 }
 
 beforeEach(() => {
@@ -74,12 +80,22 @@ describe('AgregarEjercicioDia', () => {
 
     expect(buscarMock).not.toHaveBeenCalled()
 
-    const panel = await abrir(usuario)
-    expect(await within(panel).findByRole('button', { name: 'Agregar Sentadilla' })).toBeInTheDocument()
+    const panel = await abrir(usuario, false)
     expect(within(panel).getByRole('searchbox', { name: 'Nombre' })).toHaveAttribute(
       'id',
       'dia-5-buscador-nombre',
     )
+    // Sin nombre ni grupo no se lista el banco completo dentro del día.
+    expect(
+      within(panel).getByText('Elegí un grupo muscular o buscá por nombre para ver ejercicios.'),
+    ).toBeInTheDocument()
+    expect(buscarMock).not.toHaveBeenCalled()
+
+    await within(panel).findByRole('option', { name: 'Piernas' })
+    await usuario.selectOptions(within(panel).getByRole('combobox', { name: 'Grupo muscular' }), 'Piernas')
+
+    expect(await within(panel).findByRole('button', { name: 'Agregar Sentadilla' })).toBeInTheDocument()
+    expect(buscarMock).toHaveBeenCalledExactlyOnceWith({ nombre: '', grupo_muscular: 'Piernas' })
   })
 
   it('agrega el ejercicio elegido y deja el buscador abierto', async () => {

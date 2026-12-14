@@ -86,6 +86,7 @@ export function AgregarEjercicioDia({ rutinaId, dia, ocupado, escribir }: Props)
 
       <BuscadorEjercicios
         idPrefijo={`dia-${dia.id}-buscador`}
+        requiereFiltro
         renderEjercicio={(ejercicio) => (
           <div className="editor-rutina-resultado">
             <div>

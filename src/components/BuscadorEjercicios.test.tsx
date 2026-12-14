@@ -178,4 +178,89 @@ describe('BuscadorEjercicios', () => {
       'banco-dia-5-grupo',
     )
   })
+
+  describe('con requiereFiltro', () => {
+    const SIN_FILTRO = 'Elegí un grupo muscular o buscá por nombre para ver ejercicios.'
+
+    const montarConFiltro = () =>
+      render(
+        <BuscadorEjercicios
+          requiereFiltro
+          renderEjercicio={(ejercicio) => <button type="button">Agregar {ejercicio.nombre}</button>}
+        />,
+      )
+
+    it('no busca hasta que haya un grupo o un nombre, y vuelve a esperar al limpiar', async () => {
+      buscarMock.mockResolvedValue([pressBanca])
+
+      montarConFiltro()
+      await flush()
+
+      expect(screen.getByText(SIN_FILTRO)).toBeInTheDocument()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      expect(buscarMock).not.toHaveBeenCalled()
+
+      fireEvent.change(screen.getByRole('combobox', { name: 'Grupo muscular' }), {
+        target: { value: 'Pecho' },
+      })
+      await flush()
+      expect(buscarMock).toHaveBeenCalledExactlyOnceWith({ nombre: '', grupo_muscular: 'Pecho' })
+      expect(screen.getByRole('button', { name: 'Agregar Press banca' })).toBeInTheDocument()
+      expect(screen.queryByText(SIN_FILTRO)).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+      await avanzarDebounce()
+      expect(screen.getByText(SIN_FILTRO)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Agregar Press banca' })).not.toBeInTheDocument()
+      expect(buscarMock).toHaveBeenCalledOnce()
+    })
+
+    it('busca por nombre aunque no haya grupo elegido', async () => {
+      buscarMock.mockResolvedValue([remo])
+
+      montarConFiltro()
+      await flush()
+
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Nombre' }), { target: { value: 'remo' } })
+      await avanzarDebounce()
+
+      expect(buscarMock).toHaveBeenCalledExactlyOnceWith({ nombre: 'remo', grupo_muscular: '' })
+      expect(screen.getByRole('button', { name: 'Agregar Remo con barra' })).toBeInTheDocument()
+    })
+
+    it('un nombre de solo espacios no cuenta como filtro', async () => {
+      montarConFiltro()
+      await flush()
+
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Nombre' }), { target: { value: '   ' } })
+      await avanzarDebounce()
+
+      expect(screen.getByText(SIN_FILTRO)).toBeInTheDocument()
+      expect(buscarMock).not.toHaveBeenCalled()
+    })
+
+    it('descarta una respuesta que llega después de limpiar los filtros', async () => {
+      let resolver: (valor: Ejercicio[]) => void = () => undefined
+      buscarMock.mockReturnValue(new Promise((r) => (resolver = r)))
+
+      montarConFiltro()
+      await flush()
+
+      fireEvent.change(screen.getByRole('combobox', { name: 'Grupo muscular' }), {
+        target: { value: 'Pecho' },
+      })
+      await flush()
+      fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+      await flush()
+
+      await act(async () => {
+        resolver([pressBanca])
+        await Promise.resolve()
+      })
+      await flush()
+
+      expect(screen.getByText(SIN_FILTRO)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Agregar Press banca' })).not.toBeInTheDocument()
+    })
+  })
 })
