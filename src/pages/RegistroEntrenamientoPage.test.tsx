@@ -288,6 +288,57 @@ it('bloquea la edición y el doble envío, conserva los datos tras un error y pe
   expect(guardar.mock.calls[1][0]).toEqual(guardar.mock.calls[0][0])
 })
 
+it('conserva el borrador ante un HTTP 409 y consulta de nuevo solo al volver a abrir', async () => {
+  const servicio = await vi.importActual<typeof import('../api/registro-entrenamiento')>(
+    '../api/registro-entrenamiento',
+  )
+  abrir.mockImplementation(servicio.abrirRegistro)
+  guardar.mockImplementation(servicio.guardarRegistro)
+  const mensaje = 'El registro fue modificado por otra operación. Volvé a abrirlo antes de guardar.'
+  const actualizado = { ...existente, observacion_general: 'Guardado en otra sesión' }
+  const fetchMock = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json(existente))
+    .mockResolvedValueOnce(Response.json({ error: mensaje }, { status: 409 }))
+    .mockResolvedValueOnce(Response.json(actualizado))
+  vi.stubGlobal('fetch', fetchMock)
+
+  try {
+    const usuario = userEvent.setup()
+    const vista = render(pagina())
+    await screen.findByRole('heading', { name: 'Pierna' })
+    const peso = serie(1).getByLabelText('Peso (kg), serie 1')
+    const repeticiones = serie(1).getByLabelText('Repeticiones, serie 1')
+    const general = screen.getByLabelText('Observación general (opcional)')
+    const particular = ejercicio().getByLabelText('Observación del ejercicio (opcional)')
+    const cambios = [
+      [peso, '12,25'],
+      [repeticiones, '9'],
+      [general, 'Borrador general'],
+      [particular, 'Borrador del ejercicio'],
+    ] as const
+    for (const [campo, value] of cambios) fireEvent.change(campo, { target: { value } })
+
+    await usuario.click(botonGuardar())
+
+    expect((await screen.findByRole('alert')).textContent)
+      .toBe(`El guardado no fue confirmado. ${mensaje}`)
+    for (const [campo, valor] of cambios) {
+      expect(campo).toBeInTheDocument()
+      expect(campo).toHaveValue(valor)
+    }
+    expect(screen.queryByText('Registro #77 guardado.')).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.map(([, opciones]) => opciones?.method)).toEqual(['GET', 'PUT'])
+
+    vista.rerender(<></>)
+    vista.rerender(pagina())
+    expect(await screen.findByDisplayValue('Guardado en otra sesión')).toBeVisible()
+    expect(abrir.mock.calls).toEqual([[5, fecha], [5, fecha]])
+    expect(fetchMock.mock.calls.map(([, opciones]) => opciones?.method)).toEqual(['GET', 'PUT', 'GET'])
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 it('advierte qué ejercicio fue omitido, lo deshabilita y conserva el resto al corregir', async () => {
   guardar.mockResolvedValueOnce({ ...guardado, ejercicios_omitidos: [31] })
   const usuario = await montar()
