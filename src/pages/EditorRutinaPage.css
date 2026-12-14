@@ -78,6 +78,23 @@
   color: var(--color-primario);
 }
 
+/* RIR de la semana (US-07, iteración 2). */
+.editor-rutina-rir-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.editor-rutina-editar-rir {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.editor-rutina-editar-rir .acciones {
+  margin-top: 0;
+}
+
 .editor-rutina-dias {
   display: grid;
   gap: 0.75rem;
@@ -238,8 +255,8 @@
     column-gap: 1.25rem;
   }
 
-  .editor-rutina-rir {
-    padding-bottom: 0.75rem;
+  .editor-rutina-rir-fila {
+    min-height: 44px;
   }
 
   .editor-rutina-acciones-fila .boton-secundario {

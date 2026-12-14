@@ -7,6 +7,7 @@ import type { RutinaFuturaResumenResponse, RutinaCompletaResponse } from '../typ
 import { EditarDatosRutina, TextoFechaReajustada } from './EditarDatosRutina'
 import { CabeceraRutina } from './CabeceraRutina'
 import { DiasRutina } from './DiasRutina'
+import { RirSemana } from './RirSemana'
 import './EditorRutinaPage.css'
 
 interface Props {
@@ -37,9 +38,10 @@ function ContenidoRutina({
   onEstructuraActualizada: (rutina: RutinaCompletaResponse) => void
 }) {
   const [semanaElegida, setSemanaElegida] = useState(1)
+  // Mientras se edita algo de la semana, no se puede cambiar de semana (no se pierden cambios sin aviso).
+  const [editandoSemana, setEditandoSemana] = useState(false)
   // Si la duración baja (US-10), la semana elegida no puede quedar afuera de la rutina.
   const semana = Math.min(semanaElegida, rutina.duracion_semanas)
-  const rir = rutina.semanas.find(({ numero }) => numero === semana)?.rir ?? null
   const numerosDeSemana = Array.from({ length: rutina.duracion_semanas }, (_, i) => i + 1)
 
   return (
@@ -58,6 +60,8 @@ function ContenidoRutina({
         <div className="campo">
           <label htmlFor="editor-rutina-semana">Semana</label>
           <select
+            aria-describedby={editandoSemana ? 'editor-rutina-semana-ayuda' : undefined}
+            disabled={editandoSemana}
             id="editor-rutina-semana"
             value={semana}
             onChange={(evento) => {
@@ -70,10 +74,19 @@ function ContenidoRutina({
               </option>
             ))}
           </select>
+          {editandoSemana && (
+            <span className="ayuda" id="editor-rutina-semana-ayuda">
+              Guardá o cancelá los cambios para cambiar de semana.
+            </span>
+          )}
         </div>
-        <p className="editor-rutina-rir">
-          RIR de la semana: <strong>{rir ?? 'Sin definir'}</strong>
-        </p>
+        <RirSemana
+          key={semana}
+          onActualizada={onEstructuraActualizada}
+          onEditandoChange={setEditandoSemana}
+          rutina={rutina}
+          semana={semana}
+        />
       </section>
 
       <DiasRutina rutina={rutina} semana={semana} onActualizada={onEstructuraActualizada} />

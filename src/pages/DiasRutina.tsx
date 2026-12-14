@@ -16,7 +16,7 @@ interface Props {
 /** Hace una escritura y, si sale bien, vuelve a pedir la rutina. Devuelve el mensaje de error o `null`. */
 export type Escribir = (operacion: () => Promise<unknown>, mensajeGenerico: string) => Promise<string | null>
 
-const ERROR_AL_REFRESCAR =
+export const ERROR_AL_REFRESCAR =
   'Se guardó el cambio, pero no se pudo actualizar la rutina mostrada. Recargá la página para verla.'
 
 function ConfirmarQuitarDia({

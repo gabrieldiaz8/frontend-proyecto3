@@ -265,4 +265,23 @@ describe('EditorRutinaPage', () => {
     expect(screen.getByRole('combobox', { name: 'Semana' })).toHaveValue('2')
     expect(obtenerMock).toHaveBeenCalledTimes(2)
   })
+
+  it('no deja cambiar de semana mientras se edita el RIR', async () => {
+    const usuario = userEvent.setup()
+    obtenerMock.mockResolvedValue(rutinaDePrueba())
+
+    montar()
+
+    const selector = await screen.findByRole('combobox', { name: 'Semana' })
+    await usuario.selectOptions(selector, '2')
+    await usuario.click(screen.getByRole('button', { name: 'Editar RIR de la semana 2' }))
+
+    expect(selector).toBeDisabled()
+    expect(selector).toHaveAccessibleDescription('Guardá o cancelá los cambios para cambiar de semana.')
+    expect(screen.getByRole('spinbutton', { name: 'RIR de la semana 2' })).toHaveValue(null)
+
+    await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(selector).toBeEnabled()
+    expect(selector).toHaveValue('2')
+  })
 })
