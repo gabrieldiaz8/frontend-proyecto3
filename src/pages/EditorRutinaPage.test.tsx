@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
-import { agregarDia, obtenerRutina } from '../api/rutinas'
+import { agregarDia, configurarSeries, obtenerRutina } from '../api/rutinas'
 import type { RutinaCompletaResponse } from '../types/api'
 import { EditorRutinaPage } from './EditorRutinaPage'
 
@@ -85,6 +85,7 @@ const montar = (props: { alumnoId?: number; rutinaId?: number; nombreAlumno?: st
 beforeEach(() => {
   obtenerMock.mockReset()
   agregarDiaMock.mockReset()
+  vi.mocked(configurarSeries).mockReset()
 })
 
 describe('EditorRutinaPage', () => {
@@ -283,5 +284,51 @@ describe('EditorRutinaPage', () => {
     await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(selector).toBeEnabled()
     expect(selector).toHaveValue('2')
+  })
+
+  it('bloquea el cambio de semana hasta cerrar todos los formularios de la semana', async () => {
+    const usuario = userEvent.setup()
+    obtenerMock.mockResolvedValue(rutinaDePrueba())
+
+    montar()
+
+    const selector = await screen.findByRole('combobox', { name: 'Semana' })
+    await usuario.click(screen.getByRole('button', { name: 'Editar series de Sentadilla' }))
+    await usuario.click(screen.getByRole('button', { name: 'Editar RIR de la semana 1' }))
+    expect(selector).toBeDisabled()
+
+    const rir = screen.getByRole('spinbutton', { name: 'RIR de la semana 1' }).closest('form')
+    await usuario.click(within(rir as HTMLFormElement).getByRole('button', { name: 'Cancelar' }))
+    expect(selector).toBeDisabled()
+
+    await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(selector).toBeEnabled()
+  })
+
+  it('guarda las series de la semana elegida y muestra la rutina actualizada', async () => {
+    const usuario = userEvent.setup()
+    const conSeriesNuevas = rutinaDePrueba()
+    conSeriesNuevas.dias[0].ejercicios[0].semanas = [
+      { numero: 1, series: [{ numero: 1, repeticiones: 10 }, { numero: 2, repeticiones: 8 }] },
+      { numero: 2, series: [{ numero: 1, repeticiones: 6 }, { numero: 2, repeticiones: 5 }] },
+    ]
+    obtenerMock.mockResolvedValueOnce(rutinaDePrueba()).mockResolvedValueOnce(conSeriesNuevas)
+    vi.mocked(configurarSeries).mockResolvedValue(undefined)
+
+    montar()
+
+    await usuario.selectOptions(await screen.findByRole('combobox', { name: 'Semana' }), '2')
+    await usuario.click(screen.getByRole('button', { name: 'Editar series de Sentadilla' }))
+    await usuario.click(screen.getByRole('button', { name: 'Agregar serie' }))
+    await usuario.type(screen.getByRole('spinbutton', { name: 'Repeticiones de la serie 2' }), '5')
+    await usuario.click(screen.getByRole('button', { name: 'Guardar series' }))
+
+    expect(configurarSeries).toHaveBeenCalledExactlyOnceWith(12, 40, 2, {
+      series: [{ repeticiones: 6 }, { repeticiones: 5 }],
+    })
+    const series = await screen.findByRole('list', { name: 'Series de la semana 2' })
+    expect(within(series).getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByRole('combobox', { name: 'Semana' })).toBeEnabled()
+    expect(screen.getByRole('combobox', { name: 'Semana' })).toHaveValue('2')
   })
 })

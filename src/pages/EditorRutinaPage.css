@@ -205,6 +205,54 @@
   margin-top: 0;
 }
 
+/* Series del ejercicio en la semana elegida (US-07, iteración 3). */
+.editor-rutina-editar-series {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.editor-rutina-editar-series fieldset {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.editor-rutina-editar-series legend {
+  padding: 0;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+
+.editor-rutina-filas-series {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editor-rutina-filas-series li {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  max-width: 24rem;
+}
+
+.editor-rutina-filas-series .campo {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.editor-rutina-editar-series .acciones {
+  margin-top: 0;
+}
+
 .editor-rutina-buscador {
   display: grid;
   gap: 0.75rem;

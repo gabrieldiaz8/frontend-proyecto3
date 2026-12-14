@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { obtenerRutina } from '../api/rutinas'
@@ -38,8 +38,13 @@ function ContenidoRutina({
   onEstructuraActualizada: (rutina: RutinaCompletaResponse) => void
 }) {
   const [semanaElegida, setSemanaElegida] = useState(1)
-  // Mientras se edita algo de la semana, no se puede cambiar de semana (no se pierden cambios sin aviso).
-  const [editandoSemana, setEditandoSemana] = useState(false)
+  // Formularios abiertos con datos de la semana (RIR y series). Mientras haya alguno no se puede cambiar de
+  // semana, para no perder cambios sin aviso.
+  const [formulariosAbiertos, setFormulariosAbiertos] = useState(0)
+  const registrarFormulario = useCallback((abierto: boolean) => {
+    setFormulariosAbiertos((cantidad) => cantidad + (abierto ? 1 : -1))
+  }, [])
+  const editandoSemana = formulariosAbiertos > 0
   // Si la duración baja (US-10), la semana elegida no puede quedar afuera de la rutina.
   const semana = Math.min(semanaElegida, rutina.duracion_semanas)
   const numerosDeSemana = Array.from({ length: rutina.duracion_semanas }, (_, i) => i + 1)
@@ -83,13 +88,18 @@ function ContenidoRutina({
         <RirSemana
           key={semana}
           onActualizada={onEstructuraActualizada}
-          onEditandoChange={setEditandoSemana}
+          onEditandoChange={registrarFormulario}
           rutina={rutina}
           semana={semana}
         />
       </section>
 
-      <DiasRutina rutina={rutina} semana={semana} onActualizada={onEstructuraActualizada} />
+      <DiasRutina
+        onActualizada={onEstructuraActualizada}
+        onEditandoSemana={registrarFormulario}
+        rutina={rutina}
+        semana={semana}
+      />
     </>
   )
 }

@@ -11,6 +11,8 @@ interface Props {
   rutina: RutinaCompletaResponse
   semana: number
   onActualizada: (rutina: RutinaCompletaResponse) => void
+  /** Avisa cuando se abre o se cierra un formulario de series, para bloquear el cambio de semana. */
+  onEditandoSemana?: (abierto: boolean) => void
 }
 
 /** Hace una escritura y, si sale bien, vuelve a pedir la rutina. Devuelve el mensaje de error o `null`. */
@@ -93,6 +95,7 @@ function DiaDeEntrenamiento({
   esUltimo,
   ocupado,
   escribir,
+  onEditandoSemana,
 }: {
   rutinaId: number
   dia: DiaRutinaResponse
@@ -102,6 +105,7 @@ function DiaDeEntrenamiento({
   esUltimo: boolean
   ocupado: boolean
   escribir: Escribir
+  onEditandoSemana?: (abierto: boolean) => void
 }) {
   const [renombrando, setRenombrando] = useState(false)
   const [nombre, setNombre] = useState(dia.nombre)
@@ -263,6 +267,7 @@ function DiaDeEntrenamiento({
                 esPrimero={indice === 0}
                 esUltimo={indice === dia.ejercicios.length - 1}
                 ocupado={ocupado}
+                onEditandoSemana={onEditandoSemana}
                 rutinaId={rutinaId}
                 semana={semana}
               />
@@ -335,7 +340,7 @@ function AgregarDia({ rutinaId, ocupado, escribir }: { rutinaId: number; ocupado
   )
 }
 
-export function DiasRutina({ rutina, semana, onActualizada }: Props) {
+export function DiasRutina({ rutina, semana, onActualizada, onEditandoSemana }: Props) {
   const [ocupado, setOcupado] = useState(false)
   const editable = rutina.situacion !== 'FINALIZADA'
 
@@ -374,6 +379,7 @@ export function DiasRutina({ rutina, semana, onActualizada }: Props) {
             esPrimero={indice === 0}
             esUltimo={indice === rutina.dias.length - 1}
             ocupado={ocupado}
+            onEditandoSemana={onEditandoSemana}
             rutinaId={rutina.id}
             semana={semana}
           />
