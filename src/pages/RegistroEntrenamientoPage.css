@@ -2,16 +2,46 @@
   overflow-wrap: anywhere;
 }
 
-.registro-entrenamiento header time {
+.registro-entrenamiento-encabezado h1 {
+  margin: 0 0 0.25rem;
+  font-size: clamp(1.375rem, 5vw, 1.75rem);
+}
+
+.registro-entrenamiento-encabezado div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+}
+
+.registro-entrenamiento-encabezado h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.registro-entrenamiento-encabezado time {
   color: var(--color-texto-suave);
   font-variant-numeric: tabular-nums;
+}
+
+.registro-entrenamiento .formulario {
+  margin-top: 0.75rem;
+}
+
+.registro-entrenamiento .formulario,
+.registro-entrenamiento-campos,
+.registro-entrenamiento-ejercicio {
+  gap: 0.75rem;
 }
 
 .registro-entrenamiento-campos,
 .registro-entrenamiento-ejercicio {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+}
+
+.registro-entrenamiento .tarjeta {
+  padding: clamp(0.625rem, 2.5vw, 1rem);
 }
 
 .registro-entrenamiento-campos {
@@ -22,15 +52,17 @@
 }
 
 .registro-entrenamiento h3,
-.registro-entrenamiento h4 {
+.registro-entrenamiento h4,
+.registro-entrenamiento section h2 {
   margin: 0;
 }
 
 .registro-entrenamiento-plan {
-  padding: 0.75rem;
+  padding: 0.5rem 0.625rem;
   border-radius: var(--radio);
   background-color: var(--color-fondo);
   color: var(--color-texto-suave);
+  font-size: 0.875rem;
 }
 
 .registro-entrenamiento-plan h4 {
@@ -38,8 +70,12 @@
 }
 
 .registro-entrenamiento-plan ul {
-  margin: 0.5rem 0 0;
-  padding-inline-start: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .registro-entrenamiento-campos legend {
@@ -47,25 +83,81 @@
   font-weight: 600;
 }
 
-.registro-entrenamiento-serie {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-  align-items: end;
-  gap: 0.65rem;
-  min-width: 0;
-  margin: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+.registro-entrenamiento-series {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 520px) {
-  .registro-entrenamiento-serie {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.registro-entrenamiento-series th,
+.registro-entrenamiento-series td {
+  padding: 0.1875rem 0.25rem;
+  text-align: center;
+  vertical-align: middle;
+}
 
-  .registro-entrenamiento-serie button {
-    grid-column: 1 / -1;
-    justify-self: start;
+.registro-entrenamiento-series thead th {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-texto-suave);
+}
+
+.registro-entrenamiento-series thead th:first-child {
+  width: 3rem;
+}
+
+.registro-entrenamiento-series thead th:last-child {
+  width: 3.5rem;
+}
+
+.registro-entrenamiento-series td.campo {
+  display: table-cell;
+}
+
+.registro-entrenamiento-series input {
+  display: block;
+  min-width: 0;
+  padding: 0.5rem;
+  text-align: center;
+}
+
+.registro-entrenamiento-etiqueta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.registro-entrenamiento-eliminar {
+  display: grid;
+  width: 44px;
+  min-height: 44px;
+  margin-inline: auto;
+  padding: 0;
+  place-items: center;
+}
+
+.registro-entrenamiento .acciones {
+  gap: 0.5rem;
+  margin-top: 0;
+}
+
+.registro-entrenamiento .campo textarea {
+  min-height: 0;
+  padding-block: 0.375rem;
+}
+
+.registro-entrenamiento-confirmado {
+  border-color: var(--color-primario);
+  color: var(--color-texto);
+}
+
+@media (max-width: 639px) {
+  .registro-entrenamiento button[type='submit'] {
+    width: 100%;
   }
 }
