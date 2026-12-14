@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useFocoDialogo } from '../hooks/use-foco-dialogo'
 import { ApiError } from '../../../shared/api/client'
 import {
   obtenerDuracionRutina,
@@ -104,12 +105,16 @@ export function PublicarRutinaButton({
     }
   }
 
+  const cerrar = () => setAbierto(false)
+  const { disparador, dialogo, cancelar, manejarTeclado } = useFocoDialogo(abierto, cargando || publicando, cerrar)
+
   return (
     <div>
       <button
         aria-label={`Publicar rutina ${nombreRutina}`}
         className="boton"
         onClick={abrir}
+        ref={disparador}
         type="button"
       >
         Publicar
@@ -121,7 +126,10 @@ export function PublicarRutinaButton({
             aria-labelledby="publicar-rutina-titulo"
             aria-modal="true"
             className="publicar-rutina-dialogo"
+            onKeyDown={manejarTeclado}
+            ref={dialogo}
             role="dialog"
+            tabIndex={-1}
           >
             <h2 id="publicar-rutina-titulo">Publicar rutina</h2>
             <p id="publicar-rutina-descripcion">
@@ -170,7 +178,8 @@ export function PublicarRutinaButton({
               <button
                 className="boton-secundario"
                 disabled={cargando || publicando}
-                onClick={() => setAbierto(false)}
+                onClick={cerrar}
+                ref={cancelar}
                 type="button"
               >
                 Cancelar

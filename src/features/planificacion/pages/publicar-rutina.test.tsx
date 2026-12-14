@@ -99,6 +99,46 @@ describe('US-09: publicar rutina desde la lista', () => {
     expect(screen.getByText('20/12/2026 al 16/01/2027')).toBeVisible()
   })
 
+  it('respeta la carga y permite recorrer y cerrar el diálogo con teclado', async () => {
+    const usuario = userEvent.setup()
+    let resolverPropuesta!: (value: Response) => void
+    const propuesta = new Promise<Response>((resolve) => {
+      resolverPropuesta = resolve
+    })
+    fetchMock
+      .mockResolvedValueOnce(respuesta(200, [borrador]))
+      .mockReturnValueOnce(propuesta)
+      .mockResolvedValueOnce(respuesta(200, { duracion_semanas: 4 }))
+    montarPagina()
+
+    const abrir = await screen.findByRole('button', { name: 'Publicar rutina Fuerza inicial' })
+    await usuario.click(abrir)
+
+    const dialogo = screen.getByRole('dialog', { name: 'Publicar rutina' })
+    expect(dialogo).toHaveFocus()
+    await usuario.tab()
+    await usuario.keyboard('{Escape}')
+    expect(dialogo).toHaveFocus()
+
+    resolverPropuesta(respuesta(200, { fecha_inicio: '2026-12-20' }))
+    const fecha = await within(dialogo).findByLabelText('Fecha de inicio')
+    const cancelar = within(dialogo).getByRole('button', { name: 'Cancelar' })
+    const confirmar = within(dialogo).getByRole('button', { name: 'Confirmar publicación' })
+    expect(cancelar).toHaveFocus()
+
+    await usuario.tab()
+    expect(confirmar).toHaveFocus()
+    await usuario.tab()
+    expect(fecha).toHaveFocus()
+    await usuario.tab({ shift: true })
+    expect(confirmar).toHaveFocus()
+
+    await usuario.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(abrir).toHaveFocus()
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
   it('no fija la fecha si se cambia y luego se vuelve a la propuesta', async () => {
     const usuario = userEvent.setup()
     prepararRespuestasPublicacion()

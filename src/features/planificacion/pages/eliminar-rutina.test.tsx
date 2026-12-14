@@ -102,6 +102,29 @@ describe('US-23: eliminar borrador desde la lista de rutinas', () => {
     expect(screen.getByText('Fuerza inicial')).toBeInTheDocument()
   })
 
+  it('encierra el foco y lo devuelve al botón al cancelar con Escape', async () => {
+    const usuario = userEvent.setup()
+    fetchMock.mockResolvedValueOnce(respuesta(200, [rutinaBorrador]))
+    montarPagina()
+
+    const abrir = await screen.findByRole('button', { name: 'Eliminar rutina Fuerza inicial' })
+    await usuario.click(abrir)
+
+    const dialogo = within(screen.getByRole('dialog'))
+    const cancelar = dialogo.getByRole('button', { name: 'Cancelar' })
+    const confirmar = dialogo.getByRole('button', { name: 'Sí, eliminar rutina' })
+    expect(cancelar).toHaveFocus()
+    await usuario.tab({ shift: true })
+    expect(confirmar).toHaveFocus()
+    await usuario.tab()
+    expect(cancelar).toHaveFocus()
+
+    await usuario.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(abrir).toHaveFocus()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('deshabilita el botón mientras elimina y quita la rutina al recibir 204', async () => {
     const usuario = userEvent.setup()
     let resolver!: (value: Response) => void
@@ -121,6 +144,8 @@ describe('US-23: eliminar borrador desde la lista de rutinas', () => {
     const boton = screen.getByRole('button', { name: 'Eliminando…' })
     expect(boton).toBeDisabled()
     expect(boton).toHaveTextContent('Eliminando…')
+    await usuario.keyboard('{Escape}')
+    expect(screen.getByRole('dialog')).toHaveFocus()
     expect(fetchMock).toHaveBeenLastCalledWith(
       '/api/rutinas/12',
       expect.objectContaining({ method: 'DELETE' }),

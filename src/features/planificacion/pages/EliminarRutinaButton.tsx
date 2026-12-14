@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useFocoDialogo } from '../hooks/use-foco-dialogo'
 import { ApiError } from '../../../shared/api/client'
 import { eliminarRutina } from '../api/rutinas'
 import './EliminarRutinaButton.css'
@@ -35,9 +36,13 @@ export function EliminarRutinaButton({
     }
   }
 
+  const cerrar = () => setConfirmando(false)
+  const { disparador, dialogo, cancelar, manejarTeclado } = useFocoDialogo(confirmando, eliminando, cerrar)
+
   return (
     <div>
       <button
+        ref={disparador}
         type="button"
         className="boton-secundario"
         aria-label={`Eliminar rutina ${nombreRutina}`}
@@ -55,7 +60,10 @@ export function EliminarRutinaButton({
             aria-describedby="confirmar-eliminar-rutina-descripcion"
             aria-modal="true"
             className="eliminar-rutina-dialogo"
+            onKeyDown={manejarTeclado}
+            ref={dialogo}
             role="dialog"
+            tabIndex={-1}
           >
             <h2 id="confirmar-eliminar-rutina-titulo">Eliminar rutina</h2>
             <p id="confirmar-eliminar-rutina-descripcion">
@@ -71,7 +79,8 @@ export function EliminarRutinaButton({
               <button
                 className="boton-secundario"
                 disabled={eliminando}
-                onClick={() => setConfirmando(false)}
+                onClick={cerrar}
+                ref={cancelar}
                 type="button"
               >
                 Cancelar
