@@ -110,6 +110,74 @@
   gap: 1rem;
 }
 
+/* Gestión de días (US-06, iteración 3). */
+.editor-rutina-dia-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.editor-rutina-dia-acciones .boton-secundario {
+  flex: 1 1 auto;
+}
+
+.editor-rutina-renombrar {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.editor-rutina-renombrar .acciones {
+  margin-top: 0;
+}
+
+.editor-rutina-agregar-dia {
+  margin-top: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-borde);
+}
+
+.editor-rutina-agregar-dia .boton {
+  align-self: stretch;
+}
+
+.editor-rutina-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background-color: var(--color-fondo);
+}
+
+.editor-rutina-dialogo {
+  display: grid;
+  gap: 0.75rem;
+  width: min(100%, 28rem);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background-color: var(--color-superficie);
+}
+
+.editor-rutina-dialogo p {
+  color: var(--color-texto-suave);
+  line-height: 1.5;
+}
+
+.editor-rutina-dialogo .mensaje-error {
+  color: var(--color-error);
+}
+
+.editor-rutina-dialogo-acciones {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
 @media (min-width: 640px) {
   .editor-rutina-semana {
     grid-template-columns: minmax(0, 18rem) auto;
@@ -120,5 +188,22 @@
 
   .editor-rutina-rir {
     padding-bottom: 0.75rem;
+  }
+
+  .editor-rutina-dia-acciones .boton-secundario {
+    flex: 0 0 auto;
+  }
+
+  .editor-rutina-agregar-dia .boton {
+    align-self: flex-start;
+  }
+
+  .editor-rutina-dialogo {
+    padding: 1.5rem;
+  }
+
+  .editor-rutina-dialogo-acciones {
+    flex-direction: row;
+    justify-content: flex-end;
   }
 }
