@@ -1,4 +1,4 @@
-import type { AuthResponse, Rol, Usuario } from '../types/api'
+import type { AuthResponse, Rol, Usuario } from '../shared/types/api'
 
 const TOKEN_KEY = 'tp3.token'
 const ROL_KEY = 'tp3.rol'

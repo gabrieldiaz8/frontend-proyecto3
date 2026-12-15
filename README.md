@@ -1,108 +1,97 @@
-# Frontend — Proyecto 3
+# Frontend del Proyecto 3
 
-Aplicación web (SPA) para la gestión de entrenamiento, desarrollada como frontend del Proyecto 3 de Programación Avanzada (UTN).
+MVP de entrenamiento físico desarrollado para el Proyecto 3 de Ingeniería y Calidad de Software y Programación Avanzada, de Ingeniería en Sistemas de Información de la Universidad Tecnológica Nacional, Facultad Regional Villa María.
 
-Permite a un **entrenador** ingresar, crear su cuenta, ver sus **alumnos** y las **rutinas** de cada uno, y buscar/filtrar **ejercicios** por nombre y grupo muscular. Consume una API backend (NestJS) que corre en el puerto `3000`.
+La aplicación web permite al entrenador planificar y revisar el entrenamiento de sus alumnos y al alumno consultar su rutina y registrar lo realizado.
 
-## Requisitos
+## Aplicación y repositorios
 
-- Node.js 20 o superior
-- npm
+| Recurso | Enlace |
+| --- | --- |
+| Frontend desplegado | [Aplicación web](https://frontend-proyecto3.onrender.com) |
+| Backend desplegado | [Servicio NestJS](https://backend-proyecto3-4mms.onrender.com) |
+| Código del frontend | [frontend-proyecto3](https://github.com/gabrieldiaz8/frontend-proyecto3) |
+| Código del backend | [backend-proyecto3](https://github.com/gabrieldiaz8/backend-proyecto3) |
 
-El stack principal es React 19, react-router-dom 7, TypeScript y Vite.
+## Circuitos de uso
 
-## Instalación
+- **Entrenador.** Inicia sesión, consulta sus alumnos y busca ejercicios en el banco. Puede armar y editar rutinas, configurar series, repeticiones y RIR por semana, copiar la configuración semanal y publicar. También consulta el historial, el detalle y la progresión de sus alumnos.
+- **Alumno.** Puede crear su cuenta si ya fue dado de alta, iniciar sesión y consultar su rutina vigente. Desde allí selecciona el día de entrenamiento y la fecha, abre el formulario, guarda o corrige pesos, repeticiones y observaciones, y consulta su historial, detalle y progresión.
 
-Instalá las dependencias exactas del `package-lock.json`:
+## Tecnologías y organización
 
-```bash
-npm ci
+La SPA usa React, TypeScript, Vite, React Router y CSS propio. Recharts representa la progresión y se carga bajo demanda desde la página de consulta. Las pruebas usan Vitest, React Testing Library y jsdom. ESLint verifica el código, Git y GitHub se usan para revisión y Render aloja la aplicación.
+
+```text
+src/
+├── App.tsx
+├── auth/
+├── features/
+│   ├── identidad/
+│   ├── banco/
+│   ├── planificacion/
+│   ├── registro/
+│   └── seguimiento/
+├── shared/
+│   ├── api/
+│   ├── components/
+│   ├── hooks/
+│   ├── layouts/
+│   ├── routes/
+│   └── types/
+└── test/
 ```
 
-### Variables de entorno
+Cada funcionalidad agrupa las páginas de su circuito y, según el módulo, sus componentes, servicios HTTP, tipos, adaptadores de rutas, utilidades y pruebas. `shared/` concentra código reutilizado, con el cliente HTTP, los layouts, los hooks, los tipos y las utilidades de parámetros de ruta. `src/test/setup.ts` configura las pruebas.
 
-Creá tu archivo `.env` a partir del ejemplo:
+`App.tsx` compone las rutas. `SessionProvider` mantiene la sesión y `RequireRole` controla qué rutas pueden abrir el alumno y el entrenador. El cliente HTTP envía el token en las llamadas autenticadas y el backend comprueba los permisos sobre cada recurso.
+
+## Requisitos e instalación
+
+Usá **Node.js 22.14.0 y npm 10.9.2** para reproducir el entorno verificado. En la línea Node.js 22, las herramientas fijadas en el lockfile requieren al menos 22.13.0. Para recorrer las funcionalidades en local necesitás el backend configurado y accesible.
 
 ```bash
+git clone https://github.com/gabrieldiaz8/frontend-proyecto3.git
+cd frontend-proyecto3
+npm ci
 cp .env.example .env
 ```
 
-En Windows (PowerShell):
+En PowerShell, usá `Copy-Item .env.example .env` para copiar el ejemplo.
 
-```powershell
-Copy-Item .env.example .env
-```
+## Configuración
 
-Variables disponibles:
+| Variable | Uso | Desarrollo local | Render |
+| --- | --- | --- | --- |
+| `VITE_API_URL` | Base HTTP, sin barra final | `/api` | `https://backend-proyecto3-4mms.onrender.com/api` |
+| `VITE_API_PROXY_TARGET` | Origen al que apunta el proxy de desarrollo | `http://localhost:3000` | Solo se usa en desarrollo |
 
-| Variable | Descripción | Valor sugerido en desarrollo |
-| --- | --- | --- |
-| `VITE_API_URL` | URL base que usa el cliente HTTP. Con `/api` se aprovecha el proxy de Vite. En producción, indicá la URL absoluta del backend (sin barra final). | `/api` |
-| `VITE_API_PROXY_TARGET` | Destino del proxy de Vite en desarrollo. Solo lo lee `vite.config.ts`. | `http://localhost:3000` |
+`VITE_API_URL` debe incluir **`/api`**. El cliente agrega rutas como `/auth/login` a esa base. En desarrollo, Vite recibe las peticiones a `/api` y las envía al backend conservando el prefijo. Configurá el destino del proxy con el origen del backend, sin `/api`. Las variables `VITE_*` son visibles en la aplicación compilada y deben contener valores públicos.
 
-## Scripts
+## Ejecución y pruebas
 
-| Comando | Qué hace |
+| Comando | Uso |
 | --- | --- |
-| `npm run dev` | Levanta el servidor de desarrollo de Vite con HMR. |
-| `npm run build` | Verifica tipos y genera el build de producción en `dist/`. |
-| `npm run lint` | Ejecuta ESLint sobre todo el proyecto. |
-| `npm run test:run` | Corre la suite de tests con Vitest una sola vez. |
-| `npm run typecheck` | Verifica los tipos con TypeScript (`tsc -b`). |
+| `npm run dev` | Iniciar Vite con recarga en `http://localhost:5173`, si el puerto está disponible. |
+| `npm run build` | Comprobar tipos y generar `dist/`. |
+| `npm run preview` | Previsualizar el build en `http://localhost:4173`, si el puerto está disponible. |
+| `npm run test:run` | Ejecutar Vitest una vez. |
+| `npm test` | Ejecutar Vitest en modo interactivo. |
+| `npm run typecheck` | Verificar tipos con TypeScript. |
+| `npm run lint` | Revisar el código con ESLint. |
 
-## Proxy de Vite
+La previsualización sirve el build local. Para verificar el consumo de la API, podés compilar con `VITE_API_URL=http://localhost:3000/api` y permitir `http://localhost:4173` con `FRONTEND_ORIGIN` en el backend. Volvé a compilar cuando cambie la URL de la API.
 
-En desarrollo, Vite proxea las peticiones que empiezan con `/api` hacia el backend en `http://localhost:3000` (configurable con `VITE_API_PROXY_TARGET`). Esto evita problemas de CORS y permite usar `VITE_API_URL=/api` en el cliente.
+Las pruebas de componentes y funcionalidades pueden simular las respuestas HTTP. Para verificar el circuito completo usá la aplicación web, un backend real y PostgreSQL aislado con datos sintéticos.
 
-La configuración vive en `vite.config.ts`:
+## Render y limitaciones
 
-```ts
-server: {
-  proxy: {
-    '/api': {
-      target: env.VITE_API_PROXY_TARGET || 'http://localhost:3000',
-      changeOrigin: true,
-    },
-  },
-}
-```
+El frontend se publica como sitio estático. El comando de compilación es `npm run build`, el directorio de publicación es `dist/` y `VITE_API_URL` se configura al compilar. El backend debe permitir el origen del sitio en CORS. La navegación directa a rutas de la SPA requiere que el alojamiento sirva `index.html` como entrada de esas rutas.
 
-## Paleta
+Al restaurar una página desde el historial de Chrome, el DOM y la sesión se concilian. Chrome puede mostrar transitoriamente un fotograma anterior del compositor antes de presentar el estado actualizado.
 
-El tema es negro, blanco y dorado. Las variables están definidas en `src/index.css`:
+## Equipo y flujo de trabajo
 
-| Variable | Valor | Uso |
-| --- | --- | --- |
-| `--color-fondo` | `#0d0d0d` | Fondo de la aplicación |
-| `--color-superficie` | `#1a1a1a` | Tarjetas y superficies elevadas |
-| `--color-borde` | `#333333` | Bordes y separadores |
-| `--color-texto` | `#ffffff` | Texto principal |
-| `--color-texto-suave` | `#b3b3b3` | Texto secundario |
-| `--color-primario` | `#d4af37` | Dorado de marca y acentos |
-| `--color-primario-hover` | `#e6c65c` | Dorado en hover |
-| `--color-sobre-primario` | `#0d0d0d` | Texto sobre el dorado |
-| `--color-error` | `#ff6b6b` | Errores y mensajes de alerta |
+Imanol Barrionuevo Halavacs, Mateo Broilo, Gabriel Díaz, Tomás Gambino y Lorenzo González Meyer.
 
-Además se definen `--fuente`, `--radio` (`8px`) y `--transicion` (`150ms ease`).
-
-## Estructura de carpetas
-
-```
-src/
-├── api/          Cliente HTTP (apiFetch, ApiError) y sus tests
-├── auth/         Sesión, contexto y guard por rol
-├── components/   Componentes reutilizables (Layout, estados asíncronos)
-├── hooks/        Hooks reutilizables (por ejemplo, useDebouncedValue)
-├── pages/        Pantallas por ruta y sus tests
-├── types/        Tipos compartidos de la API
-├── index.css     Tema global y clases de utilidad
-├── App.tsx       Definición de rutas
-└── main.tsx      Punto de entrada
-```
-
-## Convenciones
-
-- **Voseo**: los textos de la interfaz están en español rioplatense (por ejemplo, "Todavía no tenés alumnos.", "Revisá los datos enviados.").
-- **Lenguaje ubicuo**: se usan los mismos términos que el backend (`alumno`, `rutina`, `ejercicio`, `grupo muscular`, `situación`) para evitar ambigüedades entre código, API y UI.
-- **Mobile-first**: las pantallas deben ser usables a 375 px de ancho.
-- **Una acción principal por pantalla**, con mensajes de carga, error y vacío claros.
+Cada integrante trabaja en su rama personal y abre un Pull Request hacia `develop` para revisión e integración. Las versiones estables destinadas al despliegue pasan de `develop` a `main` mediante un Pull Request acordado por el equipo.
