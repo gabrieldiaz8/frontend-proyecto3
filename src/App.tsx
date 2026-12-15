@@ -1,22 +1,22 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireRole, SinAcceso } from './auth/RequireRole'
 import { useSession } from './auth/SessionContext'
-import { AlumnoLayout } from './components/AlumnoLayout'
-import { Layout } from './components/Layout'
-import { AlumnosPage } from './pages/AlumnosPage'
-import { CrearCuentaPage } from './pages/CrearCuentaPage'
-import { EjerciciosPage } from './pages/EjerciciosPage'
-import { LoginPage } from './pages/LoginPage'
-import { RutaMiRutina, RutaRegistroEntrenamiento } from './pages/rutas-registro-alumno'
-import { ProgresionPage } from './pages/ProgresionPage'
-import { RutaEditorRutina, RutaNuevaRutina } from './pages/rutas-rutinas-entrenador'
-import { RutaDetalleMiRegistro, RutaMisRegistros } from './pages/rutas-seguimiento-alumno'
+import { AlumnoLayout } from './shared/layouts/AlumnoLayout'
+import { Layout } from './shared/layouts/Layout'
+import { AlumnosPage } from './features/identidad/pages/AlumnosPage'
+import { CrearCuentaPage } from './features/identidad/pages/CrearCuentaPage'
+import { EjerciciosPage } from './features/banco/pages/EjerciciosPage'
+import { LoginPage } from './features/identidad/pages/LoginPage'
+import { RutaMiRutina, RutaRegistroEntrenamiento } from './features/registro/routes/rutas-registro-alumno'
+import { ProgresionPage } from './features/seguimiento/pages/ProgresionPage'
+import { RutaEditorRutina, RutaNuevaRutina } from './features/planificacion/routes/rutas-rutinas-entrenador'
+import { RutaDetalleMiRegistro, RutaMisRegistros } from './features/seguimiento/routes/rutas-seguimiento-alumno'
 import {
   RutaDetalleRegistroAlumno,
   RutaProgresionAlumno,
   RutaRegistrosAlumno,
-} from './pages/rutas-seguimiento-entrenador'
-import { RutinasPage } from './pages/RutinasPage'
+} from './features/seguimiento/routes/rutas-seguimiento-entrenador'
+import { RutinasPage } from './features/planificacion/pages/RutinasPage'
 
 function Inicio() {
   const { token, rol } = useSession()
