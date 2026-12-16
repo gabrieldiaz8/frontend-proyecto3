@@ -4,6 +4,8 @@ import { copiarSemana, obtenerRutina } from '../../api/rutinas'
 import type { RutinaCompletaResponse } from '../../../../shared/types/api'
 import { ERROR_AL_REFRESCAR } from './DiasRutina'
 
+const DURACION_CONFIRMACION_MS = 3500
+
 interface Props {
   rutina: RutinaCompletaResponse
   semana: number
@@ -41,9 +43,11 @@ function ConfirmarReemplazo({
 }) {
   const cancelar = useRef<HTMLButtonElement>(null)
 
+  // Al abrir, y otra vez si la copia falla: mientras espera, el botón de confirmar se deshabilita y el navegador le
+  // saca el foco, así que el diálogo dejaría de recibir Escape.
   useEffect(() => {
     cancelar.current?.focus()
-  }, [])
+  }, [error])
 
   return (
     <div className="editor-rutina-overlay">
@@ -86,18 +90,37 @@ function ConfirmarReemplazo({
   )
 }
 
-/** Copia la semana elegida a la siguiente (US-08). No se muestra en la última semana ni en una rutina finalizada. */
+/**
+ * Copia las series y el RIR de la semana elegida a la siguiente (US-08); los ejercicios ya son los mismos en todas
+ * las semanas. No se muestra en la última semana ni en una rutina finalizada.
+ */
 export function CopiarSemana({ rutina, semana, bloqueado, onCopiada }: Props) {
   const [confirmando, setConfirmando] = useState(false)
   const [copiando, setCopiando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copiada, setCopiada] = useState<{ origen: number; destino: number } | null>(null)
   const aviso = useRef<HTMLParagraphElement>(null)
+  const boton = useRef<HTMLButtonElement>(null)
 
   // Después de copiar, el foco va al aviso: si quedara en el botón (que ahora copia a la semana siguiente), otro
-  // Enter copiaría una semana más.
+  // Enter copiaría una semana más. El aviso se oculta solo; si todavía tenía el foco, vuelve al botón o, en la última
+  // semana (sin botón), al selector de semana del editor.
+  const avisoVisible = copiada !== null && copiada.destino === semana
+
   useEffect(() => {
-    if (copiada !== null) aviso.current?.focus()
+    if (avisoVisible) aviso.current?.focus()
+  }, [avisoVisible])
+
+  useEffect(() => {
+    if (copiada === null) return
+    const temporizador = window.setTimeout(() => {
+      const teniaFoco = aviso.current !== null && aviso.current === document.activeElement
+      setCopiada(null)
+      if (!teniaFoco) return
+      if (boton.current !== null) boton.current.focus()
+      else document.getElementById('editor-rutina-semana')?.focus()
+    }, DURACION_CONFIRMACION_MS)
+    return () => window.clearTimeout(temporizador)
   }, [copiada])
 
   const destino = semana + 1
@@ -133,23 +156,30 @@ export function CopiarSemana({ rutina, semana, bloqueado, onCopiada }: Props) {
     else void copiar()
   }
 
+  const conBoton = destino <= rutina.duracion_semanas
+
   return (
     <>
-      {copiada !== null && copiada.destino === semana && (
-        <p className="editor-rutina-copiada" ref={aviso} role="status" tabIndex={-1}>
-          Se copió la semana {copiada.origen} a la semana {copiada.destino}.
-        </p>
-      )}
-      {destino <= rutina.duracion_semanas && (
-        <button
-          aria-describedby={bloqueado ? 'editor-rutina-semana-ayuda' : undefined}
-          className="boton-secundario editor-rutina-copiar"
-          disabled={bloqueado || copiando}
-          onClick={empezar}
-          type="button"
-        >
-          {copiando && !confirmando ? 'Copiando…' : `Copiar a la semana ${destino}`}
-        </button>
+      {(conBoton || avisoVisible) && (
+        <div className="editor-rutina-copiar-fila">
+          {conBoton && (
+            <button
+              aria-describedby={bloqueado ? 'editor-rutina-semana-ayuda' : undefined}
+              className="boton-secundario editor-rutina-copiar"
+              disabled={bloqueado || copiando}
+              onClick={empezar}
+              ref={boton}
+              type="button"
+            >
+              {copiando && !confirmando ? 'Copiando…' : `Copiar series y RIR a la semana ${destino}`}
+            </button>
+          )}
+          {avisoVisible && (
+            <p className="editor-rutina-copiada" ref={aviso} role="status" tabIndex={-1}>
+              Semana {copiada.origen} copiada.
+            </p>
+          )}
+        </div>
       )}
       {error !== null && !confirmando && (
         <p className="mensaje-error" role="alert">

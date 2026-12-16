@@ -57,7 +57,7 @@ export function NuevaRutinaPage({ alumnoId, nombreAlumno }: NuevaRutinaPageProps
   return (
     <div className="nueva-rutina">
       <div className="acciones">
-        <Link to={rutinas} state={{ nombreAlumno }} className="boton-secundario nueva-rutina-volver">
+        <Link to={rutinas} state={{ nombreAlumno }} className="enlace-volver nueva-rutina-volver">
           Volver a las rutinas
         </Link>
       </div>

@@ -1,0 +1,56 @@
+.alumno-contexto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.alumno-pestanas {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-grande);
+  background-color: var(--color-superficie);
+}
+
+.alumno-pestana {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.5rem 0.5rem;
+  border-radius: var(--radio);
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--transicion), color var(--transicion);
+}
+
+.alumno-pestana:hover {
+  color: var(--color-texto);
+}
+
+.alumno-pestana[aria-current='page'],
+.alumno-pestana.active {
+  color: var(--color-sobre-primario);
+  background-color: var(--color-primario);
+}
+
+@media (min-width: 640px) {
+  .alumno-pestanas {
+    display: inline-grid;
+    width: auto;
+    grid-template-columns: repeat(3, auto);
+  }
+
+  .alumno-pestana {
+    padding-inline: 1.1rem;
+  }
+}

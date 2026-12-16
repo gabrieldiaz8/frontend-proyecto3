@@ -1,5 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useSession } from '../../auth/SessionContext'
+import { IconoAlumnos, IconoEjercicios } from '../components/Iconos'
+import { Avatar, Marca } from '../components/Marca'
 
 export function Layout() {
   const { usuario, logout } = useSession()
@@ -13,7 +15,7 @@ export function Layout() {
   return (
     <div className="app-shell">
       <header className="barra">
-        <span className="marca">Entrenamiento</span>
+        <Marca />
 
         <nav className="nav" aria-label="Principal">
           <NavLink
@@ -22,6 +24,7 @@ export function Layout() {
               isActive ? 'nav-link activo' : 'nav-link'
             }
           >
+            <IconoAlumnos />
             Alumnos
           </NavLink>
           <NavLink
@@ -30,11 +33,15 @@ export function Layout() {
               isActive ? 'nav-link activo' : 'nav-link'
             }
           >
+            <IconoEjercicios />
             Ejercicios
           </NavLink>
         </nav>
 
         <div className="usuario">
+          {usuario !== null && (
+            <Avatar nombre={usuario.nombre} apellido={usuario.apellido} />
+          )}
           <span className="usuario-nombre">
             {usuario === null ? '' : `${usuario.nombre} ${usuario.apellido}`}
           </span>

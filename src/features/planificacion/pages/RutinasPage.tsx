@@ -116,32 +116,21 @@ export function RutinasPage() {
 
   return (
     <>
-      <div className="acciones">
-        <Link
-          to="/alumnos"
-          className="boton-secundario"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            textDecoration: 'none',
-          }}
-        >
-          Volver a mis alumnos
-        </Link>
+      <div className="rutinas-encabezado">
+        <h1>
+          {nombreAlumno === undefined
+            ? 'Rutinas del alumno'
+            : `Rutinas de ${nombreAlumno}`}
+        </h1>
         <Link
           to={`/alumnos/${id}/rutinas/nueva`}
           state={{ nombreAlumno }}
           className="boton rutinas-nueva"
         >
+          <span aria-hidden="true">+</span>
           Nueva rutina
         </Link>
       </div>
-
-      <h1>
-        {nombreAlumno === undefined
-          ? 'Rutinas del alumno'
-          : `Rutinas de ${nombreAlumno}`}
-      </h1>
 
       {estado === 'cargando' && <Loading />}
 
@@ -160,16 +149,8 @@ export function RutinasPage() {
 
             return (
               <li key={rutina.id} className="lista-item">
-                <div className="tarjeta">
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: '0.5rem',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
+                <div className="tarjeta rutinas-tarjeta">
+                  <div className="rutinas-tarjeta-cabecera">
                     <span className="tarjeta-enlace-titulo">
                       {rutina.nombre}
                     </span>

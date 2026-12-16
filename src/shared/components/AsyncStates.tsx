@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 interface ErrorMessageProps {
   message: string
   onRetry?: () => void
@@ -30,6 +32,21 @@ export function ErrorMessage({ message, onRetry }: ErrorMessageProps) {
   )
 }
 
-export function EmptyState({ message }: { message: string }) {
-  return <p className="estado estado-vacio">{message}</p>
+interface EmptyStateProps {
+  message: string
+  /** Acción opcional (p. ej. un enlace a una sección existente). */
+  accion?: ReactNode
+}
+
+export function EmptyState({ message, accion }: EmptyStateProps) {
+  if (accion === undefined) {
+    return <p className="estado estado-vacio">{message}</p>
+  }
+
+  return (
+    <div className="estado estado-vacio">
+      <p>{message}</p>
+      {accion}
+    </div>
+  )
 }

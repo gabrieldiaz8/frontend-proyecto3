@@ -253,7 +253,7 @@ function FormularioRegistro({ registro }: { registro: RegistroAbiertoResponse })
           <time dateTime={registro.fecha}>{`${dia}/${mes}/${anio}`}</time>
         </div>
       </header>
-      <form className="formulario" onSubmit={guardar}>
+      <form className="formulario" noValidate onSubmit={guardar}>
         <fieldset className="registro-entrenamiento-campos" disabled={guardando}>
           <div className="campo tarjeta">
             <label htmlFor={observacionId}>Observación general <span className="ayuda">(opcional)</span></label>

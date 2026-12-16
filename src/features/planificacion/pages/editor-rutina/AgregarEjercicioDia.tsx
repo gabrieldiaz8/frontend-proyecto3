@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { agregarEjercicio } from '../../api/rutinas'
 import { BuscadorEjercicios } from '../../../banco/components/BuscadorEjercicios'
 import type { DiaRutinaResponse, Ejercicio } from '../../../../shared/types/api'
 import type { Escribir } from './DiasRutina'
+
+const DURACION_CONFIRMACION_MS = 3500
 
 interface Props {
   rutinaId: number
@@ -23,6 +25,13 @@ export function AgregarEjercicioDia({ rutinaId, dia, ocupado, escribir }: Props)
   const mensajeError = error !== null && error.firma === firma ? error.mensaje : null
   const sigueEnElDia =
     agregado !== null && dia.ejercicios.some(({ ejercicio }) => ejercicio.id === agregado.id)
+
+  // La confirmación es flotante y se oculta sola después de unos segundos.
+  useEffect(() => {
+    if (agregado === null) return
+    const temporizador = window.setTimeout(() => setAgregado(null), DURACION_CONFIRMACION_MS)
+    return () => window.clearTimeout(temporizador)
+  }, [agregado])
 
   const agregar = async (ejercicio: Ejercicio) => {
     if (ocupado) return
@@ -74,7 +83,7 @@ export function AgregarEjercicioDia({ rutinaId, dia, ocupado, escribir }: Props)
       </div>
 
       {agregado !== null && sigueEnElDia && (
-        <p className="editor-rutina-agregado" role="status">
+        <p className="editor-rutina-agregado" role="status" key={agregado.id}>
           Se agregó {agregado.nombre} a {dia.nombre}.
         </p>
       )}

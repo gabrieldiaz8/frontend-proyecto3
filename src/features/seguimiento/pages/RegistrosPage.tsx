@@ -65,6 +65,9 @@ function Historial({ alumnoId, nombreAlumno, destinoDetalle }: RegistrosPageProp
         consulta.registros.length === 0 ? (
           <EmptyState
             message={propios ? 'Todavía no tenés registros.' : 'El alumno todavía no tiene registros.'}
+            accion={propios ? (
+              <Link to="/mi-rutina" className="boton-secundario">Ir a mi rutina</Link>
+            ) : undefined}
           />
         ) : (
           <ul className="lista historial-lista" aria-label="Historial de entrenamiento">

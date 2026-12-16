@@ -191,6 +191,12 @@ function RutinaDisponible({
         <h2>{rutina.nombre}</h2>
         {rutina.descripcion && <p className="mi-rutina-indicaciones">{rutina.descripcion}</p>}
         <p className="mi-rutina-semana">Semana {rutina.semana_actual} de {rutina.duracion_semanas}</p>
+        <progress
+          className="mi-rutina-progreso"
+          value={rutina.semana_actual}
+          max={rutina.duracion_semanas}
+          aria-hidden="true"
+        />
         <dl className="mi-rutina-datos">
           <div>
             <dt>Inicio</dt>
