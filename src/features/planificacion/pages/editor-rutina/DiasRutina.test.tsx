@@ -295,6 +295,11 @@ describe('DiasRutina', () => {
     expect(await within(dialogo).findByRole('alert')).toHaveTextContent('La rutina está finalizada.')
     expect(within(dialogo).getByRole('button', { name: 'Sí, eliminar día' })).toBeEnabled()
     expect(onActualizada).not.toHaveBeenCalled()
+
+    // El foco vuelve a Cancelar, así Escape sigue cerrando el diálogo.
+    expect(within(dialogo).getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+    await usuario.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('vuelve a pedir la rutina después de una acción sobre un ejercicio', async () => {
@@ -306,6 +311,7 @@ describe('DiasRutina', () => {
     const diaA = tarjetaDe('Día A - Piernas')
     expect(within(diaA).getByRole('button', { name: 'Agregar ejercicio a Día A - Piernas' })).toBeInTheDocument()
     await usuario.click(within(diaA).getByRole('button', { name: 'Quitar Prensa 45°' }))
+    await usuario.click(screen.getByRole('button', { name: 'Sí, quitar ejercicio' }))
 
     expect(quitarEjercicioMock).toHaveBeenCalledExactlyOnceWith(12, 41)
     expect(onActualizada).toHaveBeenCalledExactlyOnceWith(rutinaRecargada)

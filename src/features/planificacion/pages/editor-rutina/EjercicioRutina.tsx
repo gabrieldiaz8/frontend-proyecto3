@@ -174,6 +174,70 @@ function FormularioSeries({
   )
 }
 
+/** El ejercicio es del día: quitarlo lo saca de todas las semanas, con sus series. */
+function ConfirmarQuitarEjercicio({
+  id,
+  nombre,
+  quitando,
+  error,
+  onCancelar,
+  onConfirmar,
+}: {
+  id: number
+  nombre: string
+  quitando: boolean
+  error: string | null
+  onCancelar: () => void
+  onConfirmar: () => void
+}) {
+  const cancelar = useRef<HTMLButtonElement>(null)
+
+  // Al abrir, y otra vez si quitar falla: mientras espera, el botón de confirmar se deshabilita y el navegador le
+  // saca el foco, así que el diálogo dejaría de recibir Escape.
+  useEffect(() => {
+    cancelar.current?.focus()
+  }, [error])
+
+  return (
+    <div className="editor-rutina-overlay">
+      <section
+        aria-describedby={`quitar-ejercicio-${id}-descripcion`}
+        aria-labelledby={`quitar-ejercicio-${id}-titulo`}
+        aria-modal="true"
+        className="editor-rutina-dialogo"
+        onKeyDown={(evento) => {
+          if (evento.key === 'Escape' && !quitando) onCancelar()
+        }}
+        role="dialog"
+      >
+        <h2 id={`quitar-ejercicio-${id}-titulo`}>Quitar ejercicio</h2>
+        <p id={`quitar-ejercicio-${id}-descripcion`}>
+          ¿Querés quitar «{nombre}»? Se quita de todas las semanas de la rutina, con sus series.
+        </p>
+        {error !== null && (
+          <p className="mensaje-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="editor-rutina-dialogo-acciones">
+          <button
+            className="boton-secundario"
+            disabled={quitando}
+            onClick={onCancelar}
+            ref={cancelar}
+            type="button"
+          >
+            Cancelar
+          </button>
+          <button className="boton" disabled={quitando} onClick={onConfirmar} type="button">
+            {quitando ? 'Quitando…' : 'Sí, quitar ejercicio'}
+          </button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
 export function EjercicioRutina({
   rutinaId,
   ejercicio,
@@ -191,6 +255,7 @@ export function EjercicioRutina({
   const [indicaciones, setIndicaciones] = useState('')
   const [accion, setAccion] = useState<Accion | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [confirmandoQuitar, setConfirmandoQuitar] = useState(false)
 
   const nombre = ejercicio.ejercicio.nombre
   const id = ejercicio.ejercicio_rutina_id
@@ -266,8 +331,9 @@ export function EjercicioRutina({
     if (ok) setEditandoSeries(false)
   }
 
-  const quitar = () => {
-    void ejecutar('quitar', () => quitarEjercicio(rutinaId, id), 'No se pudo quitar el ejercicio.')
+  const quitar = async () => {
+    const ok = await ejecutar('quitar', () => quitarEjercicio(rutinaId, id), 'No se pudo quitar el ejercicio.')
+    if (ok) setConfirmandoQuitar(false)
   }
 
   // Las acciones se ven solo si se puede editar y no hay un formulario abierto en este ejercicio.
@@ -313,7 +379,10 @@ export function EjercicioRutina({
               aria-label={`Quitar ${nombre}`}
               className="boton-secundario boton-icono boton-peligro"
               disabled={ocupado}
-              onClick={quitar}
+              onClick={() => {
+                setError(null)
+                setConfirmandoQuitar(true)
+              }}
               title="Quitar ejercicio"
               type="button"
             >
@@ -390,6 +459,7 @@ export function EjercicioRutina({
 
         {editable && editando ? (
           <form className="editor-rutina-editar-ejercicio" noValidate onSubmit={guardar}>
+            <p className="editor-rutina-secundario">El descanso y las indicaciones valen para todas las semanas.</p>
             <div className="campo">
               <label htmlFor={`ejercicio-${id}-descanso`}>Descanso (segundos)</label>
               <input
@@ -439,10 +509,24 @@ export function EjercicioRutina({
         )}
       </section>
 
-      {error !== null && (
+      {error !== null && !confirmandoQuitar && (
         <p className="mensaje-error" role="alert">
           {error}
         </p>
+      )}
+
+      {confirmandoQuitar && (
+        <ConfirmarQuitarEjercicio
+          error={error}
+          id={id}
+          nombre={nombre}
+          onCancelar={() => {
+            setConfirmandoQuitar(false)
+            setError(null)
+          }}
+          onConfirmar={() => void quitar()}
+          quitando={accion === 'quitar'}
+        />
       )}
     </article>
   )

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '../../../../shared/api/client'
 import { copiarSemana, obtenerRutina } from '../../api/rutinas'
@@ -84,7 +84,7 @@ describe('CopiarSemana', () => {
 
   it('queda deshabilitado mientras hay un formulario de la semana abierto', () => {
     montar({ bloqueado: true })
-    expect(screen.getByRole('button', { name: 'Copiar a la semana 2' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 2' })).toBeDisabled()
   })
 
   it('copia sin preguntar si la semana siguiente está vacía y avisa la semana destino', async () => {
@@ -93,7 +93,7 @@ describe('CopiarSemana', () => {
     obtenerMock.mockResolvedValue(recargada)
     const { onCopiada, vista } = montar({ semana: 3 })
 
-    await usuario.click(screen.getByRole('button', { name: 'Copiar a la semana 4' }))
+    await usuario.click(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 4' }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(copiarMock).toHaveBeenCalledExactlyOnceWith(12, 3)
@@ -102,10 +102,65 @@ describe('CopiarSemana', () => {
 
     // El editor pasa a la semana destino: ahí se ve el aviso.
     vista.rerender(<CopiarSemana bloqueado={false} onCopiada={onCopiada} rutina={recargada} semana={4} />)
-    expect(screen.getByRole('status')).toHaveTextContent('Se copió la semana 3 a la semana 4.')
+    expect(screen.getByRole('status')).toHaveTextContent('Semana 3 copiada.')
 
     vista.rerender(<CopiarSemana bloqueado={false} onCopiada={onCopiada} rutina={recargada} semana={1} />)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('el aviso se va solo y devuelve el foco al botón', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      copiarMock.mockResolvedValue(undefined)
+      obtenerMock.mockResolvedValue(recargada)
+      // La semana 3 queda vacía: copia sin diálogo.
+      const { onCopiada, vista } = montar({ semana: 2, rutina: rutinaDePrueba({ semanas: [] }) })
+
+      await usuario.click(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 3' }))
+      expect(onCopiada).toHaveBeenCalledExactlyOnceWith(recargada, 3)
+      vista.rerender(<CopiarSemana bloqueado={false} onCopiada={onCopiada} rutina={recargada} semana={3} />)
+
+      expect(screen.getByRole('status')).toHaveTextContent('Semana 2 copiada.')
+      expect(screen.getByRole('status')).toHaveFocus()
+
+      await act(() => vi.advanceTimersByTimeAsync(3500))
+
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 4' })).toHaveFocus()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('en la última semana, al irse el aviso el foco vuelve al selector de semana', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      copiarMock.mockResolvedValue(undefined)
+      obtenerMock.mockResolvedValue(recargada)
+      const onCopiada = vi.fn()
+      const conSelector = (semana: number) => (
+        <>
+          <select aria-label="Semana" id="editor-rutina-semana" />
+          <CopiarSemana bloqueado={false} onCopiada={onCopiada} rutina={recargada} semana={semana} />
+        </>
+      )
+      // La semana 5 es la última de la rutina de prueba y está vacía.
+      const vista = render(conSelector(4))
+
+      await usuario.click(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 5' }))
+      vista.rerender(conSelector(5))
+      expect(screen.getByRole('status')).toHaveFocus()
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
+
+      await act(() => vi.advanceTimersByTimeAsync(3500))
+
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      expect(screen.getByRole('combobox', { name: 'Semana' })).toHaveFocus()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it.each([
@@ -115,7 +170,7 @@ describe('CopiarSemana', () => {
     const usuario = userEvent.setup()
     montar({ semana })
 
-    await usuario.click(screen.getByRole('button', { name: `Copiar a la semana ${semana + 1}` }))
+    await usuario.click(screen.getByRole('button', { name: `Copiar series y RIR a la semana ${semana + 1}` }))
 
     const dialogo = screen.getByRole('dialog', { name: `Reemplazar la semana ${semana + 1}` })
     expect(dialogo).toHaveAccessibleDescription(
@@ -131,7 +186,7 @@ describe('CopiarSemana', () => {
     obtenerMock.mockResolvedValue(recargada)
     const { onCopiada } = montar({ semana: 1 })
 
-    await usuario.click(screen.getByRole('button', { name: 'Copiar a la semana 2' }))
+    await usuario.click(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 2' }))
     await usuario.click(screen.getByRole('button', { name: 'Sí, reemplazar' }))
 
     expect(copiarMock).toHaveBeenCalledExactlyOnceWith(12, 1)
@@ -143,11 +198,11 @@ describe('CopiarSemana', () => {
     const usuario = userEvent.setup()
     montar({ semana: 1 })
 
-    await usuario.click(screen.getByRole('button', { name: 'Copiar a la semana 2' }))
+    await usuario.click(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 2' }))
     await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    await usuario.click(screen.getByRole('button', { name: 'Copiar a la semana 2' }))
+    await usuario.click(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 2' }))
     await usuario.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
@@ -161,7 +216,7 @@ describe('CopiarSemana', () => {
     montar({ semana: 3 })
 
     // La semana 4 tiene una entrada con la lista de series vacía.
-    await usuario.click(screen.getByRole('button', { name: 'Copiar a la semana 4' }))
+    await usuario.click(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 4' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(copiarMock).toHaveBeenCalledOnce()
   })
@@ -172,13 +227,18 @@ describe('CopiarSemana', () => {
     copiarMock.mockRejectedValue(new ApiError(422, mensaje))
     const { onCopiada } = montar({ semana: 1 })
 
-    await usuario.click(screen.getByRole('button', { name: 'Copiar a la semana 2' }))
+    await usuario.click(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 2' }))
     await usuario.click(screen.getByRole('button', { name: 'Sí, reemplazar' }))
 
     const dialogo = screen.getByRole('dialog')
     expect(await screen.findByRole('alert')).toHaveTextContent(mensaje)
     expect(dialogo).toContainElement(screen.getByRole('alert'))
     expect(onCopiada).not.toHaveBeenCalled()
+
+    // El foco vuelve a Cancelar, así Escape sigue cerrando el diálogo.
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+    await usuario.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('muestra un mensaje genérico si falla una copia sin confirmación', async () => {
@@ -186,10 +246,10 @@ describe('CopiarSemana', () => {
     copiarMock.mockRejectedValue(new TypeError('Failed to fetch'))
     montar({ semana: 3 })
 
-    await usuario.click(screen.getByRole('button', { name: 'Copiar a la semana 4' }))
+    await usuario.click(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 4' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo copiar la semana.')
-    expect(screen.getByRole('button', { name: 'Copiar a la semana 4' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 4' })).toBeEnabled()
   })
 
   it('avisa si se copió pero no se pudo volver a pedir la rutina', async () => {
@@ -198,7 +258,7 @@ describe('CopiarSemana', () => {
     obtenerMock.mockRejectedValue(new ApiError(500, 'Error interno'))
     const { onCopiada } = montar({ semana: 3 })
 
-    await usuario.click(screen.getByRole('button', { name: 'Copiar a la semana 4' }))
+    await usuario.click(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 4' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Se guardó el cambio, pero no se pudo actualizar la rutina mostrada. Recargá la página para verla.',

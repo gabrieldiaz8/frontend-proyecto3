@@ -37,9 +37,11 @@ function ConfirmarQuitarDia({
 }) {
   const cancelar = useRef<HTMLButtonElement>(null)
 
+  // Al abrir, y otra vez si quitar falla: mientras espera, el botón de confirmar se deshabilita y el navegador le
+  // saca el foco, así que el diálogo dejaría de recibir Escape.
   useEffect(() => {
     cancelar.current?.focus()
-  }, [])
+  }, [error])
 
   const cantidad = dia.ejercicios.length
   const consecuencia =
