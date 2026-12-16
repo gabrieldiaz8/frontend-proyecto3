@@ -140,7 +140,7 @@ describe('EditorRutinaPage', () => {
     expect(ejercicios[0]).toHaveTextContent('Descanso: 120 s')
     expect(ejercicios[0]).toHaveTextContent('Bajar controlado')
     expect(ejercicios[1]).toHaveTextContent('Sin series para esta semana.')
-    expect(ejercicios[1]).not.toHaveTextContent('Descanso')
+    expect(ejercicios[1]).not.toHaveTextContent('Descanso:')
 
     expect(screen.getByRole('region', { name: 'Día B - Torso' })).toHaveTextContent(
       'Este día todavía no tiene ejercicios.',

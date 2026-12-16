@@ -1,0 +1,68 @@
+.alumnos-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.alumnos-cantidad {
+  margin-bottom: 1rem;
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+}
+
+.alumnos-grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1rem;
+}
+
+.alumno-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  height: 100%;
+  overflow-wrap: anywhere;
+  transition: border-color var(--transicion);
+}
+
+.alumno-tarjeta:hover {
+  border-color: var(--color-borde-fuerte);
+}
+
+.alumno-tarjeta-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.alumno-tarjeta-cabecera .usuario-avatar {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 0.95rem;
+}
+
+.alumno-tarjeta-cabecera .tarjeta-enlace-titulo {
+  font-family: var(--fuente-titulos);
+  font-size: 1.15rem;
+}
+
+.alumno-tarjeta-acciones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.alumno-tarjeta-acciones .boton-secundario {
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.6rem 0.25rem;
+  font-size: 0.8rem;
+}
+
+.alumno-tarjeta-acciones .icono {
+  width: 1.25rem;
+  height: 1.25rem;
+}

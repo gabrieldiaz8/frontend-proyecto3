@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireRole, SinAcceso } from './auth/RequireRole'
 import { useSession } from './auth/SessionContext'
 import { AlumnoLayout } from './shared/layouts/AlumnoLayout'
+import { AlumnoSecciones } from './shared/layouts/AlumnoSecciones'
 import { Layout } from './shared/layouts/Layout'
 import { AlumnosPage } from './features/identidad/pages/AlumnosPage'
 import { CrearCuentaPage } from './features/identidad/pages/CrearCuentaPage'
@@ -50,12 +51,14 @@ function App() {
         }
       >
         <Route path="alumnos" element={<AlumnosPage />} />
-        <Route path="alumnos/:id/rutinas" element={<RutinasPage />} />
-        <Route path="alumnos/:id/rutinas/nueva" element={<RutaNuevaRutina />} />
-        <Route path="alumnos/:id/rutinas/:rutinaId" element={<RutaEditorRutina />} />
-        <Route path="alumnos/:id/registros" element={<RutaRegistrosAlumno />} />
-        <Route path="alumnos/:id/registros/:registroId" element={<RutaDetalleRegistroAlumno />} />
-        <Route path="alumnos/:id/progresion" element={<RutaProgresionAlumno />} />
+        <Route element={<AlumnoSecciones />}>
+          <Route path="alumnos/:id/rutinas" element={<RutinasPage />} />
+          <Route path="alumnos/:id/rutinas/nueva" element={<RutaNuevaRutina />} />
+          <Route path="alumnos/:id/rutinas/:rutinaId" element={<RutaEditorRutina />} />
+          <Route path="alumnos/:id/registros" element={<RutaRegistrosAlumno />} />
+          <Route path="alumnos/:id/registros/:registroId" element={<RutaDetalleRegistroAlumno />} />
+          <Route path="alumnos/:id/progresion" element={<RutaProgresionAlumno />} />
+        </Route>
         <Route path="ejercicios" element={<EjerciciosPage />} />
       </Route>
 

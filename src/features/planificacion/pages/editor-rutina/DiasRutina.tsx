@@ -6,6 +6,7 @@ import { EmptyState } from '../../../../shared/components/AsyncStates'
 import type { DiaRutinaResponse, RutinaCompletaResponse } from '../../../../shared/types/api'
 import { AgregarEjercicioDia } from './AgregarEjercicioDia'
 import { EjercicioRutina } from './EjercicioRutina'
+import { IconoBajar, IconoEditar, IconoQuitar, IconoSubir } from '../../../../shared/components/Iconos'
 
 interface Props {
   rutina: RutinaCompletaResponse
@@ -44,7 +45,7 @@ function ConfirmarQuitarDia({
   const consecuencia =
     cantidad === 0
       ? 'El día no tiene ejercicios.'
-      : `También se ${cantidad === 1 ? 'quita su ejercicio' : `quitan sus ${cantidad} ejercicios`}.`
+      : `También se ${cantidad === 1 ? 'elimina su ejercicio' : `eliminan sus ${cantidad} ejercicios`}.`
 
   return (
     <div className="editor-rutina-overlay">
@@ -58,9 +59,9 @@ function ConfirmarQuitarDia({
         }}
         role="dialog"
       >
-        <h2 id={`quitar-dia-${dia.id}-titulo`}>Quitar día</h2>
+        <h2 id={`quitar-dia-${dia.id}-titulo`}>Eliminar día</h2>
         <p id={`quitar-dia-${dia.id}-descripcion`}>
-          ¿Querés quitar «{dia.nombre}» de la rutina? {consecuencia}
+          ¿Querés eliminar «{dia.nombre}» de la rutina? {consecuencia}
         </p>
         {error !== null && (
           <p className="mensaje-error" role="alert">
@@ -78,7 +79,7 @@ function ConfirmarQuitarDia({
             Cancelar
           </button>
           <button className="boton" disabled={quitando} onClick={onConfirmar} type="button">
-            {quitando ? 'Quitando…' : 'Sí, quitar día'}
+            {quitando ? 'Eliminando…' : 'Sí, eliminar día'}
           </button>
         </div>
       </section>
@@ -164,7 +165,65 @@ function DiaDeEntrenamiento({
 
   return (
     <section className="tarjeta editor-rutina-dia" aria-labelledby={`dia-${dia.id}`}>
-      <h3 id={`dia-${dia.id}`}>{dia.nombre}</h3>
+      <div className="editor-rutina-dia-cabecera">
+        <h3 id={`dia-${dia.id}`}>{dia.nombre}</h3>
+
+        {editable && !renombrando && (
+          <div className="editor-rutina-herramientas">
+            {!esPrimero && (
+              <button
+                aria-label={`Subir ${dia.nombre}`}
+                className="boton-secundario boton-icono"
+                disabled={ocupado}
+                onClick={() => mover(-1)}
+                title="Subir"
+                type="button"
+              >
+                <IconoSubir />
+              </button>
+            )}
+            {!esUltimo && (
+              <button
+                aria-label={`Bajar ${dia.nombre}`}
+                className="boton-secundario boton-icono"
+                disabled={ocupado}
+                onClick={() => mover(1)}
+                title="Bajar"
+                type="button"
+              >
+                <IconoBajar />
+              </button>
+            )}
+            <button
+              aria-label={`Renombrar ${dia.nombre}`}
+              className="boton-secundario"
+              disabled={ocupado}
+              onClick={() => {
+                setNombre(dia.nombre)
+                setError(null)
+                setRenombrando(true)
+              }}
+              type="button"
+            >
+              <IconoEditar />
+              Renombrar
+            </button>
+            <button
+              aria-label={`Eliminar ${dia.nombre}`}
+              className="boton-secundario boton-peligro"
+              disabled={ocupado}
+              onClick={() => {
+                setError(null)
+                setConfirmandoQuitar(true)
+              }}
+              type="button"
+            >
+              <IconoQuitar />
+              Eliminar
+            </button>
+          </div>
+        )}
+      </div>
 
       {editable && renombrando && (
         <form className="editor-rutina-renombrar" noValidate onSubmit={guardarNombre}>
@@ -194,58 +253,6 @@ function DiaDeEntrenamiento({
             </button>
           </div>
         </form>
-      )}
-
-      {editable && !renombrando && (
-        <div className="editor-rutina-acciones-fila">
-          {!esPrimero && (
-            <button
-              aria-label={`Subir ${dia.nombre}`}
-              className="boton-secundario"
-              disabled={ocupado}
-              onClick={() => mover(-1)}
-              type="button"
-            >
-              Subir
-            </button>
-          )}
-          {!esUltimo && (
-            <button
-              aria-label={`Bajar ${dia.nombre}`}
-              className="boton-secundario"
-              disabled={ocupado}
-              onClick={() => mover(1)}
-              type="button"
-            >
-              Bajar
-            </button>
-          )}
-          <button
-            aria-label={`Renombrar ${dia.nombre}`}
-            className="boton-secundario"
-            disabled={ocupado}
-            onClick={() => {
-              setNombre(dia.nombre)
-              setError(null)
-              setRenombrando(true)
-            }}
-            type="button"
-          >
-            Renombrar
-          </button>
-          <button
-            aria-label={`Quitar ${dia.nombre}`}
-            className="boton-secundario"
-            disabled={ocupado}
-            onClick={() => {
-              setError(null)
-              setConfirmandoQuitar(true)
-            }}
-            type="button"
-          >
-            Quitar
-          </button>
-        </div>
       )}
 
       {error !== null && !confirmandoQuitar && (

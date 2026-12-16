@@ -52,9 +52,9 @@ describe('EditarDatosRutina (US-10)', () => {
     expect(onGuardada).toHaveBeenCalledExactlyOnceWith(actualizada, undefined)
   })
 
-  it('pide confirmación al acortar y no envía cambios si se cancela', async () => {
+  it('pide confirmación en la página al acortar y no envía cambios si se vuelve', async () => {
     const usuario = userEvent.setup()
-    const confirmacion = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const confirmacionNativa = vi.spyOn(window, 'confirm')
 
     render(<EditarDatosRutina rutina={rutina} onGuardada={vi.fn()} />)
     await usuario.click(screen.getByRole('button', { name: 'Editar datos de la rutina' }))
@@ -63,8 +63,50 @@ describe('EditarDatosRutina (US-10)', () => {
     })
     await usuario.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
-    expect(confirmacion).toHaveBeenCalledOnce()
+    const aviso = screen.getByRole('alertdialog', { name: 'Acortar la rutina a 2 semanas' })
+    expect(aviso).toHaveTextContent('Se descartará la configuración de las semanas que quedan fuera')
+    expect(screen.getByRole('button', { name: 'Volver' })).toHaveFocus()
+    expect(confirmacionNativa).not.toHaveBeenCalled()
+
+    await usuario.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(modificarMock).not.toHaveBeenCalled()
+    confirmacionNativa.mockRestore()
+  })
+
+  it('acorta la duración al confirmar el aviso', async () => {
+    const usuario = userEvent.setup()
+    const actualizada = { ...rutina, duracion_semanas: 2 }
+    modificarMock.mockResolvedValue(actualizada)
+    obtenerMock.mockResolvedValue(actualizada)
+    const onGuardada = vi.fn()
+
+    render(<EditarDatosRutina rutina={rutina} onGuardada={onGuardada} />)
+    await usuario.click(screen.getByRole('button', { name: 'Editar datos de la rutina' }))
+    fireEvent.change(screen.getByLabelText('Duración en semanas'), {
+      target: { value: '2' },
+    })
+    await usuario.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await usuario.click(screen.getByRole('button', { name: 'Sí, acortar y guardar' }))
+
+    expect(modificarMock).toHaveBeenCalledExactlyOnceWith(12, { duracion_semanas: 2 })
+    expect(onGuardada).toHaveBeenCalledExactlyOnceWith(actualizada, undefined)
+  })
+
+  it('no bloquea el envío con la validación del navegador y muestra el error del back', async () => {
+    const usuario = userEvent.setup()
+    modificarMock.mockRejectedValue(new ApiError(400, 'La duración debe ser de al menos 1 semana.'))
+
+    render(<EditarDatosRutina rutina={rutina} onGuardada={vi.fn()} />)
+    await usuario.click(screen.getByRole('button', { name: 'Editar datos de la rutina' }))
+    fireEvent.change(screen.getByLabelText('Duración en semanas'), {
+      target: { value: '5' },
+    })
+    const guardar = screen.getByRole('button', { name: 'Guardar cambios' })
+    expect(guardar.closest('form')).toHaveAttribute('novalidate')
+    await usuario.click(guardar)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('La duración debe ser de al menos 1 semana.')
   })
 
   it('muestra el mensaje textual de validación del backend', async () => {

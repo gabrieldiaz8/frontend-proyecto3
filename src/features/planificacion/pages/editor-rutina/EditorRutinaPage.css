@@ -2,8 +2,8 @@
 .editor-rutina {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  max-width: 720px;
+  gap: 1.25rem;
+  max-width: 860px;
   margin: 0 auto;
   overflow-wrap: anywhere;
 }
@@ -71,7 +71,21 @@
 
 .editor-rutina-semana {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-grande);
+  background-color: var(--color-superficie);
+}
+
+.editor-rutina-rir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background-color: var(--color-primario-suave);
+  font-size: 0.9rem;
 }
 
 .editor-rutina-rir strong {
@@ -97,7 +111,14 @@
 
 .editor-rutina-dias {
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.editor-rutina-dia-cabecera h3 {
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--color-primario);
+  font-size: 1.2rem;
 }
 
 .editor-rutina-ejercicios {
@@ -108,30 +129,69 @@
   list-style: none;
 }
 
-.editor-rutina-ejercicios > li + li {
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--color-borde);
+.editor-rutina-ejercicio {
+  padding: 1rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background-color: var(--color-superficie-2);
+}
+
+.editor-rutina-ejercicio h4 {
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+}
+
+.editor-rutina-ejercicio h4 + .editor-rutina-secundario {
+  justify-self: start;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background-color: var(--color-fondo);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }
 
 .editor-rutina-series {
-  display: grid;
-  gap: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   padding: 0;
-  margin: 0;
+  margin: 0.25rem 0;
   list-style: none;
 }
 
 .editor-rutina-series li {
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+  flex-direction: column;
+  min-width: 5.5rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background-color: var(--color-fondo);
+}
+
+.editor-rutina-series li span {
+  color: var(--color-texto-suave);
+  font-size: 0.75rem;
+}
+
+.editor-rutina-series li strong {
+  font-size: 1rem;
 }
 
 /* Gestión de días (US-06, iteración 3). */
 .editor-rutina-acciones-fila {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+}
+
+.editor-rutina-acciones-fila .boton-secundario {
+  padding: 0.5rem 0.85rem;
+  background-color: transparent;
+  font-size: 0.85rem;
 }
 
 .editor-rutina-acciones-fila .boton-secundario {
@@ -164,7 +224,8 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background-color: var(--color-fondo);
+  background-color: rgba(8, 9, 12, 0.8);
+  backdrop-filter: blur(4px);
 }
 
 .editor-rutina-dialogo {
@@ -175,8 +236,9 @@
   overflow-y: auto;
   padding: 1.25rem;
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-grande);
   background-color: var(--color-superficie);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
 
 .editor-rutina-dialogo p {
@@ -227,28 +289,6 @@
   font-weight: 600;
 }
 
-.editor-rutina-filas-series {
-  display: grid;
-  gap: 0.75rem;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.editor-rutina-filas-series li {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.5rem;
-  max-width: 24rem;
-}
-
-.editor-rutina-filas-series .campo {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
 .editor-rutina-editar-series .acciones {
   margin-top: 0;
 }
@@ -288,11 +328,63 @@
   flex: 0 0 auto;
 }
 
+/* Confirmación flotante al agregar un ejercicio: abajo y centrada, se oculta sola. */
 .editor-rutina-agregado {
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--color-borde);
-  border-left: 4px solid var(--color-primario);
-  border-radius: var(--radio);
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.75rem 1.1rem 0.75rem 0.8rem;
+  border: 1px solid rgba(242, 193, 78, 0.45);
+  border-radius: 999px;
+  background-color: var(--color-superficie-2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  font-size: 0.95rem;
+  font-weight: 500;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: editor-rutina-confirmacion 3.5s ease forwards;
+}
+
+.editor-rutina-agregado::before {
+  content: '✓';
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background-color: var(--color-primario);
+  color: var(--color-sobre-primario);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+@keyframes editor-rutina-confirmacion {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 1rem);
+  }
+  8%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor-rutina-agregado {
+    animation: none;
+  }
 }
 
 /* Copiar la semana a la siguiente (US-08). */
@@ -353,4 +445,212 @@
   .editor-rutina-buscador .filtros .campo {
     flex: 1 1 0;
   }
+}
+
+/* Ejercicio: cabecera con herramientas (orden y quitar) y bloques con su propia acción de editar. */
+.editor-rutina-ejercicio-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.editor-rutina-ejercicio-titulo {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.editor-rutina-herramientas {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.35rem;
+}
+
+.editor-rutina-herramientas .boton-secundario {
+  background-color: transparent;
+}
+
+.editor-rutina-bloque {
+  display: grid;
+  gap: 0.4rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--color-borde);
+}
+
+.editor-rutina-bloque-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  margin-block: -0.4rem;
+}
+
+.editor-rutina-bloque-titulo {
+  color: var(--color-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Formulario de series en fichas, con el mismo aspecto que las series guardadas. */
+.editor-rutina-fichas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+}
+
+/* La lista no arma caja propia: sus fichas y "Agregar serie" comparten filas. */
+.editor-rutina-filas-series {
+  display: contents;
+  list-style: none;
+}
+
+.editor-rutina-ficha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'titulo quitar' 'valor valor';
+  align-items: center;
+  min-width: 0;
+  padding: 0.4rem 0.4rem 0.6rem 0.75rem;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: var(--radio);
+  background-color: var(--color-fondo);
+  transition: border-color var(--transicion);
+}
+
+.editor-rutina-ficha:focus-within {
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 3px var(--color-primario-suave);
+}
+
+.editor-rutina-ficha label {
+  grid-area: titulo;
+  color: var(--color-texto-suave);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* 44 px de área táctil sin agrandar la ficha. */
+.editor-rutina-ficha-quitar {
+  grid-area: quitar;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -0.5rem -0.4rem -0.5rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio);
+  background: none;
+  color: var(--color-texto-suave);
+  cursor: pointer;
+}
+
+.editor-rutina-ficha-quitar .icono {
+  width: 1rem;
+  height: 1rem;
+}
+
+.editor-rutina-ficha-quitar:hover:not(:disabled) {
+  color: var(--color-error);
+}
+
+.editor-rutina-ficha-quitar:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.editor-rutina-ficha-valor {
+  grid-area: valor;
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+.editor-rutina-ficha-valor input {
+  width: 3.5rem;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border: 0;
+  border-bottom: 2px solid var(--color-borde-fuerte);
+  background: none;
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 1.35rem;
+  font-weight: 700;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.editor-rutina-ficha-valor input::-webkit-outer-spin-button,
+.editor-rutina-ficha-valor input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.editor-rutina-ficha-valor input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--color-primario);
+}
+
+.editor-rutina-ficha-agregar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--color-borde-fuerte);
+  border-radius: var(--radio);
+  background: none;
+  color: var(--color-primario);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transicion), background-color var(--transicion);
+}
+
+.editor-rutina-ficha-agregar:hover:not(:disabled) {
+  border-color: var(--color-primario);
+  background-color: var(--color-primario-suave);
+}
+
+.editor-rutina-ficha-agregar:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.editor-rutina-editar-series-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* Cabecera del día: nombre a la izquierda y sus acciones en la misma fila. */
+.editor-rutina-dia-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.editor-rutina-herramientas .boton-secundario:not(.boton-icono) {
+  padding: 0.5rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.editor-rutina-herramientas .icono {
+  width: 1rem;
+  height: 1rem;
 }

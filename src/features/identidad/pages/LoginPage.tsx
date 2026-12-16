@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ApiError, apiFetch } from '../../../shared/api/client'
 import { useSession } from '../../../auth/SessionContext'
 import type { AuthResponse } from '../../../shared/types/api'
+import { Marca } from '../../../shared/components/Marca'
 
 export function LoginPage() {
   const { login } = useSession()
@@ -40,7 +41,11 @@ export function LoginPage() {
   }
 
   return (
-    <main className="pagina-estrecha">
+    <main className="pagina-estrecha acceso">
+      <div className="acceso-marca">
+        <Marca />
+        <p>Planificá, entrená y seguí tu progreso.</p>
+      </div>
       <div className="tarjeta">
         <h1>Ingresar</h1>
         <p className="texto-secundario">Ingresá con tu correo y contraseña.</p>

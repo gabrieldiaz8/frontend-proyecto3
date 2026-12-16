@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ApiError, apiFetch } from '../../../shared/api/client'
 import { useSession } from '../../../auth/SessionContext'
 import type { AuthResponse } from '../../../shared/types/api'
+import { Marca } from '../../../shared/components/Marca'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const DNI_REGEX = /^\d{7,8}$/
@@ -66,7 +67,11 @@ export function CrearCuentaPage() {
   }
 
   return (
-    <main className="pagina-estrecha">
+    <main className="pagina-estrecha acceso">
+      <div className="acceso-marca">
+        <Marca />
+        <p>Planificá, entrená y seguí tu progreso.</p>
+      </div>
       <div className="tarjeta">
         <h1>Crear cuenta</h1>
         <p className="texto-secundario">
