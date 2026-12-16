@@ -117,7 +117,7 @@ describe('DiasRutina', () => {
 
     expect(screen.getByRole('button', { name: 'Agregando…' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Bajar Día A - Piernas' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Quitar Día B - Torso' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Eliminar Día B - Torso' })).toBeDisabled()
 
     resolver({ dia_id: 8 })
     expect(await screen.findByRole('button', { name: 'Agregar día' })).toBeEnabled()
@@ -244,11 +244,11 @@ describe('DiasRutina', () => {
     const usuario = userEvent.setup()
     montar()
 
-    await usuario.click(screen.getByRole('button', { name: 'Quitar Día A - Piernas' }))
+    await usuario.click(screen.getByRole('button', { name: 'Eliminar Día A - Piernas' }))
 
-    const dialogo = screen.getByRole('dialog', { name: 'Quitar día' })
+    const dialogo = screen.getByRole('dialog', { name: 'Eliminar día' })
     expect(dialogo).toHaveAccessibleDescription(
-      '¿Querés quitar «Día A - Piernas» de la rutina? También se quitan sus 2 ejercicios.',
+      '¿Querés eliminar «Día A - Piernas» de la rutina? También se eliminan sus 2 ejercicios.',
     )
     expect(within(dialogo).getByRole('button', { name: 'Cancelar' })).toHaveFocus()
 
@@ -261,9 +261,9 @@ describe('DiasRutina', () => {
     const usuario = userEvent.setup()
     montar()
 
-    await usuario.click(screen.getByRole('button', { name: 'Quitar Día B - Torso' }))
+    await usuario.click(screen.getByRole('button', { name: 'Eliminar Día B - Torso' }))
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
-      '¿Querés quitar «Día B - Torso» de la rutina? El día no tiene ejercicios.',
+      '¿Querés eliminar «Día B - Torso» de la rutina? El día no tiene ejercicios.',
     )
 
     await usuario.keyboard('{Escape}')
@@ -276,8 +276,8 @@ describe('DiasRutina', () => {
     obtenerMock.mockResolvedValue(rutinaRecargada)
     const { onActualizada } = montar()
 
-    await usuario.click(screen.getByRole('button', { name: 'Quitar Día A - Piernas' }))
-    await usuario.click(screen.getByRole('button', { name: 'Sí, quitar día' }))
+    await usuario.click(screen.getByRole('button', { name: 'Eliminar Día A - Piernas' }))
+    await usuario.click(screen.getByRole('button', { name: 'Sí, eliminar día' }))
 
     expect(quitarMock).toHaveBeenCalledExactlyOnceWith(12, 5)
     expect(onActualizada).toHaveBeenCalledExactlyOnceWith(rutinaRecargada)
@@ -288,13 +288,18 @@ describe('DiasRutina', () => {
     quitarMock.mockRejectedValue(new ApiError(422, 'La rutina está finalizada.'))
     const { onActualizada } = montar()
 
-    await usuario.click(screen.getByRole('button', { name: 'Quitar Día A - Piernas' }))
-    await usuario.click(screen.getByRole('button', { name: 'Sí, quitar día' }))
+    await usuario.click(screen.getByRole('button', { name: 'Eliminar Día A - Piernas' }))
+    await usuario.click(screen.getByRole('button', { name: 'Sí, eliminar día' }))
 
-    const dialogo = screen.getByRole('dialog', { name: 'Quitar día' })
+    const dialogo = screen.getByRole('dialog', { name: 'Eliminar día' })
     expect(await within(dialogo).findByRole('alert')).toHaveTextContent('La rutina está finalizada.')
-    expect(within(dialogo).getByRole('button', { name: 'Sí, quitar día' })).toBeEnabled()
+    expect(within(dialogo).getByRole('button', { name: 'Sí, eliminar día' })).toBeEnabled()
     expect(onActualizada).not.toHaveBeenCalled()
+
+    // El foco vuelve a Cancelar, así Escape sigue cerrando el diálogo.
+    expect(within(dialogo).getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+    await usuario.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('vuelve a pedir la rutina después de una acción sobre un ejercicio', async () => {
@@ -306,6 +311,7 @@ describe('DiasRutina', () => {
     const diaA = tarjetaDe('Día A - Piernas')
     expect(within(diaA).getByRole('button', { name: 'Agregar ejercicio a Día A - Piernas' })).toBeInTheDocument()
     await usuario.click(within(diaA).getByRole('button', { name: 'Quitar Prensa 45°' }))
+    await usuario.click(screen.getByRole('button', { name: 'Sí, quitar ejercicio' }))
 
     expect(quitarEjercicioMock).toHaveBeenCalledExactlyOnceWith(12, 41)
     expect(onActualizada).toHaveBeenCalledExactlyOnceWith(rutinaRecargada)

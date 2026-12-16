@@ -170,7 +170,7 @@ export function EditorRutinaPage({ alumnoId, rutinaId, nombreAlumno }: Props) {
       <Link
         to={`/alumnos/${alumnoId}/rutinas`}
         state={{ nombreAlumno }}
-        className="boton-secundario editor-rutina-volver"
+        className="enlace-volver editor-rutina-volver"
       >
         Volver a las rutinas
       </Link>

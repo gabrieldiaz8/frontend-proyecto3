@@ -180,25 +180,71 @@ describe('EjercicioRutina', () => {
     expect(screen.getByRole('spinbutton', { name: 'Descanso (segundos)' })).toHaveValue(0)
   })
 
-  it('quita el ejercicio sin pedir confirmación', async () => {
+  it('pide confirmación antes de quitar y avisa que sale de todas las semanas', async () => {
+    const usuario = userEvent.setup()
+    montar()
+
+    await usuario.click(screen.getByRole('button', { name: 'Quitar Sentadilla' }))
+
+    const dialogo = screen.getByRole('dialog', { name: 'Quitar ejercicio' })
+    expect(dialogo).toHaveAccessibleDescription(
+      '¿Querés quitar «Sentadilla»? Se quita de todas las semanas de la rutina, con sus series.',
+    )
+    expect(within(dialogo).getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+    expect(quitarMock).not.toHaveBeenCalled()
+  })
+
+  it('quita el ejercicio al confirmar', async () => {
     const usuario = userEvent.setup()
     quitarMock.mockResolvedValue(undefined)
     montar()
 
     await usuario.click(screen.getByRole('button', { name: 'Quitar Sentadilla' }))
+    await usuario.click(screen.getByRole('button', { name: 'Sí, quitar ejercicio' }))
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(quitarMock).toHaveBeenCalledExactlyOnceWith(12, 40)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('muestra un mensaje genérico si no se pudo quitar', async () => {
+  it('no quita al cancelar ni al apretar Escape', async () => {
+    const usuario = userEvent.setup()
+    montar()
+
+    await usuario.click(screen.getByRole('button', { name: 'Quitar Sentadilla' }))
+    await usuario.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await usuario.click(screen.getByRole('button', { name: 'Quitar Sentadilla' }))
+    await usuario.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    expect(quitarMock).not.toHaveBeenCalled()
+  })
+
+  it('muestra un mensaje genérico dentro del diálogo si no se pudo quitar', async () => {
     const usuario = userEvent.setup()
     quitarMock.mockRejectedValue(new TypeError('Failed to fetch'))
     montar()
 
     await usuario.click(screen.getByRole('button', { name: 'Quitar Sentadilla' }))
+    await usuario.click(screen.getByRole('button', { name: 'Sí, quitar ejercicio' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo quitar el ejercicio.')
+    expect(screen.getByRole('dialog')).toContainElement(screen.getByRole('alert'))
+
+    // El foco vuelve a Cancelar, así Escape sigue cerrando el diálogo.
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+    await usuario.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('avisa en el formulario que el descanso y las indicaciones valen para todas las semanas', async () => {
+    const usuario = userEvent.setup()
+    montar()
+
+    await usuario.click(screen.getByRole('button', { name: 'Editar Sentadilla' }))
+
+    expect(screen.getByText('El descanso y las indicaciones valen para todas las semanas.')).toBeInTheDocument()
   })
 
   it('deshabilita las acciones mientras otra escritura está en curso', () => {

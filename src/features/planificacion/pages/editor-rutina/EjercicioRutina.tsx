@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { actualizarEjercicio, configurarSeries, quitarEjercicio } from '../../api/rutinas'
 import type { ActualizarEjercicioRutinaRequest, EjercicioRutinaResponse } from '../../../../shared/types/api'
 import type { Escribir } from './DiasRutina'
+import { IconoBajar, IconoCerrar, IconoEditar, IconoQuitar, IconoSubir } from '../../../../shared/components/Iconos'
 
 interface Props {
   rutinaId: number
@@ -104,56 +105,64 @@ function FormularioSeries({
   return (
     <form className="editor-rutina-editar-series" noValidate onSubmit={guardar}>
       <fieldset>
-        <legend>
+        {/* El bloque ya muestra "Series · semana N" a la vista; la leyenda queda para lectores de pantalla. */}
+        <legend className="solo-lectores">
           Series de {nombre}, semana {semana}
         </legend>
-        {filas.length === 0 ? (
+        {filas.length === 0 && (
           <p className="editor-rutina-secundario">Sin series. Si guardás así, la semana queda sin series.</p>
-        ) : (
-          <ol className="editor-rutina-filas-series">
-            {filas.map(({ clave, repeticiones }, indice) => {
-              const idCampo = `ejercicio-${id}-serie-${clave}`
-              return (
-                <li key={clave}>
-                  <div className="campo">
-                    <label htmlFor={idCampo}>Repeticiones de la serie {indice + 1}</label>
-                    <input
-                      id={idCampo}
-                      inputMode="numeric"
-                      onChange={(evento) => cambiar(clave, evento.target.value)}
-                      ref={(campo) => {
-                        if (campo === null) campos.current.delete(clave)
-                        else campos.current.set(clave, campo)
-                      }}
-                      type="number"
-                      value={repeticiones}
-                    />
-                  </div>
-                  <button
-                    aria-label={`Quitar serie ${indice + 1}`}
-                    className="boton-secundario"
-                    disabled={guardando}
-                    onClick={() => quitar(clave)}
-                    type="button"
-                  >
-                    Quitar
-                  </button>
-                </li>
-              )
-            })}
-          </ol>
         )}
-        <button
-          className="boton-secundario"
-          disabled={guardando}
-          onClick={agregar}
-          ref={botonAgregar}
-          type="button"
-        >
-          Agregar serie
-        </button>
+        <div className="editor-rutina-fichas">
+          {filas.length > 0 && (
+            <ol className="editor-rutina-filas-series">
+              {filas.map(({ clave, repeticiones }, indice) => {
+                const idCampo = `ejercicio-${id}-serie-${clave}`
+                return (
+                  <li key={clave} className="editor-rutina-ficha">
+                    <label htmlFor={idCampo}>Serie {indice + 1}</label>
+                    <button
+                      aria-label={`Quitar serie ${indice + 1}`}
+                      className="editor-rutina-ficha-quitar"
+                      disabled={guardando}
+                      onClick={() => quitar(clave)}
+                      title="Quitar serie"
+                      type="button"
+                    >
+                      <IconoCerrar />
+                    </button>
+                    <span className="editor-rutina-ficha-valor">
+                      <input
+                        aria-label={`Repeticiones de la serie ${indice + 1}`}
+                        id={idCampo}
+                        inputMode="numeric"
+                        onChange={(evento) => cambiar(clave, evento.target.value)}
+                        ref={(campo) => {
+                          if (campo === null) campos.current.delete(clave)
+                          else campos.current.set(clave, campo)
+                        }}
+                        type="number"
+                        value={repeticiones}
+                      />
+                      <span aria-hidden="true">reps.</span>
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+          <button
+            className="editor-rutina-ficha-agregar"
+            disabled={guardando}
+            onClick={agregar}
+            ref={botonAgregar}
+            type="button"
+          >
+            <span aria-hidden="true">+</span>
+            Agregar serie
+          </button>
+        </div>
       </fieldset>
-      <div className="acciones">
+      <div className="editor-rutina-editar-series-acciones">
         <button className="boton-secundario" disabled={guardando} onClick={onCancelar} type="button">
           Cancelar
         </button>
@@ -162,6 +171,70 @@ function FormularioSeries({
         </button>
       </div>
     </form>
+  )
+}
+
+/** El ejercicio es del día: quitarlo lo saca de todas las semanas, con sus series. */
+function ConfirmarQuitarEjercicio({
+  id,
+  nombre,
+  quitando,
+  error,
+  onCancelar,
+  onConfirmar,
+}: {
+  id: number
+  nombre: string
+  quitando: boolean
+  error: string | null
+  onCancelar: () => void
+  onConfirmar: () => void
+}) {
+  const cancelar = useRef<HTMLButtonElement>(null)
+
+  // Al abrir, y otra vez si quitar falla: mientras espera, el botón de confirmar se deshabilita y el navegador le
+  // saca el foco, así que el diálogo dejaría de recibir Escape.
+  useEffect(() => {
+    cancelar.current?.focus()
+  }, [error])
+
+  return (
+    <div className="editor-rutina-overlay">
+      <section
+        aria-describedby={`quitar-ejercicio-${id}-descripcion`}
+        aria-labelledby={`quitar-ejercicio-${id}-titulo`}
+        aria-modal="true"
+        className="editor-rutina-dialogo"
+        onKeyDown={(evento) => {
+          if (evento.key === 'Escape' && !quitando) onCancelar()
+        }}
+        role="dialog"
+      >
+        <h2 id={`quitar-ejercicio-${id}-titulo`}>Quitar ejercicio</h2>
+        <p id={`quitar-ejercicio-${id}-descripcion`}>
+          ¿Querés quitar «{nombre}»? Se quita de todas las semanas de la rutina, con sus series.
+        </p>
+        {error !== null && (
+          <p className="mensaje-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="editor-rutina-dialogo-acciones">
+          <button
+            className="boton-secundario"
+            disabled={quitando}
+            onClick={onCancelar}
+            ref={cancelar}
+            type="button"
+          >
+            Cancelar
+          </button>
+          <button className="boton" disabled={quitando} onClick={onConfirmar} type="button">
+            {quitando ? 'Quitando…' : 'Sí, quitar ejercicio'}
+          </button>
+        </div>
+      </section>
+    </div>
   )
 }
 
@@ -182,6 +255,7 @@ export function EjercicioRutina({
   const [indicaciones, setIndicaciones] = useState('')
   const [accion, setAccion] = useState<Accion | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [confirmandoQuitar, setConfirmandoQuitar] = useState(false)
 
   const nombre = ejercicio.ejercicio.nombre
   const id = ejercicio.ejercicio_rutina_id
@@ -257,150 +331,202 @@ export function EjercicioRutina({
     if (ok) setEditandoSeries(false)
   }
 
-  const quitar = () => {
-    void ejecutar('quitar', () => quitarEjercicio(rutinaId, id), 'No se pudo quitar el ejercicio.')
+  const quitar = async () => {
+    const ok = await ejecutar('quitar', () => quitarEjercicio(rutinaId, id), 'No se pudo quitar el ejercicio.')
+    if (ok) setConfirmandoQuitar(false)
   }
+
+  // Las acciones se ven solo si se puede editar y no hay un formulario abierto en este ejercicio.
+  const conAcciones = editable && !editando && !editandoSeries
+  const sinDetalles =
+    ejercicio.descanso_segundos === null && (ejercicio.indicaciones === null || ejercicio.indicaciones === '')
 
   return (
     <article className="editor-rutina-ejercicio" aria-labelledby={`ejercicio-${id}`}>
-      <h4 id={`ejercicio-${id}`}>{nombre}</h4>
-      <p className="editor-rutina-secundario">{ejercicio.ejercicio.grupo_muscular}</p>
-      {editable && editandoSeries ? (
-        <FormularioSeries
-          guardando={accion === 'series'}
-          id={id}
-          nombre={nombre}
-          ocupado={ocupado}
-          onCancelar={() => {
-            setEditandoSeries(false)
-            setError(null)
-          }}
-          onGuardar={(repeticiones) => void guardarSeries(repeticiones)}
-          repeticionesGuardadas={series.map(({ repeticiones }) => repeticiones)}
-          semana={semana}
-        />
-      ) : series.length === 0 ? (
-        <p className="editor-rutina-secundario">Sin series para esta semana.</p>
-      ) : (
-        <ul className="editor-rutina-series" aria-label={`Series de la semana ${semana}`}>
-          {series.map(({ numero, repeticiones }) => (
-            <li key={numero}>
-              <span>Serie {numero}</span>
-              <strong>{repeticiones} reps.</strong>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="editor-rutina-ejercicio-cabecera">
+        <div className="editor-rutina-ejercicio-titulo">
+          <h4 id={`ejercicio-${id}`}>{nombre}</h4>
+          <p className="editor-rutina-secundario">{ejercicio.ejercicio.grupo_muscular}</p>
+        </div>
 
-      {editable && editando ? (
-        <form className="editor-rutina-editar-ejercicio" noValidate onSubmit={guardar}>
-          <div className="campo">
-            <label htmlFor={`ejercicio-${id}-descanso`}>Descanso (segundos)</label>
-            <input
-              id={`ejercicio-${id}-descanso`}
-              inputMode="numeric"
-              onChange={(evento) => setDescanso(evento.target.value)}
-              type="number"
-              value={descanso}
-            />
-            <span className="ayuda">Dejalo vacío para no indicar descanso.</span>
-          </div>
-          <div className="campo">
-            <label htmlFor={`ejercicio-${id}-indicaciones`}>Indicaciones</label>
-            <textarea
-              id={`ejercicio-${id}-indicaciones`}
-              onChange={(evento) => setIndicaciones(evento.target.value)}
-              rows={3}
-              value={indicaciones}
-            />
-          </div>
-          <div className="acciones">
+        {conAcciones && (
+          <div className="editor-rutina-herramientas">
+            {!esPrimero && (
+              <button
+                aria-label={`Subir ${nombre}`}
+                className="boton-secundario boton-icono"
+                disabled={ocupado}
+                onClick={() => mover(-1)}
+                title="Subir"
+                type="button"
+              >
+                <IconoSubir />
+              </button>
+            )}
+            {!esUltimo && (
+              <button
+                aria-label={`Bajar ${nombre}`}
+                className="boton-secundario boton-icono"
+                disabled={ocupado}
+                onClick={() => mover(1)}
+                title="Bajar"
+                type="button"
+              >
+                <IconoBajar />
+              </button>
+            )}
             <button
-              className="boton-secundario"
-              disabled={accion === 'editar'}
+              aria-label={`Quitar ${nombre}`}
+              className="boton-secundario boton-icono boton-peligro"
+              disabled={ocupado}
               onClick={() => {
-                setEditando(false)
                 setError(null)
+                setConfirmandoQuitar(true)
+              }}
+              title="Quitar ejercicio"
+              type="button"
+            >
+              {accion === 'quitar' ? <span aria-hidden="true">…</span> : <IconoQuitar />}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <section className="editor-rutina-bloque" aria-label={`Series de ${nombre}`}>
+        <div className="editor-rutina-bloque-cabecera">
+          <span className="editor-rutina-bloque-titulo">Series · semana {semana}</span>
+          {conAcciones && (
+            <button
+              aria-label={`Editar series de ${nombre}`}
+              className="boton-texto"
+              disabled={ocupado}
+              onClick={() => {
+                setError(null)
+                setEditandoSeries(true)
               }}
               type="button"
             >
-              Cancelar
-            </button>
-            <button className="boton" disabled={ocupado} type="submit">
-              {accion === 'editar' ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
-        </form>
-      ) : (
-        <>
-          {ejercicio.descanso_segundos !== null && <p>Descanso: {ejercicio.descanso_segundos} s</p>}
-          {ejercicio.indicaciones !== null && ejercicio.indicaciones !== '' && (
-            <p className="editor-rutina-descripcion">{ejercicio.indicaciones}</p>
-          )}
-        </>
-      )}
-
-      {editable && !editando && !editandoSeries && (
-        <div className="editor-rutina-acciones-fila">
-          {!esPrimero && (
-            <button
-              aria-label={`Subir ${nombre}`}
-              className="boton-secundario"
-              disabled={ocupado}
-              onClick={() => mover(-1)}
-              type="button"
-            >
-              Subir
+              <IconoEditar />
+              Editar
             </button>
           )}
-          {!esUltimo && (
-            <button
-              aria-label={`Bajar ${nombre}`}
-              className="boton-secundario"
-              disabled={ocupado}
-              onClick={() => mover(1)}
-              type="button"
-            >
-              Bajar
-            </button>
-          )}
-          <button
-            aria-label={`Editar series de ${nombre}`}
-            className="boton-secundario"
-            disabled={ocupado}
-            onClick={() => {
-              setError(null)
-              setEditandoSeries(true)
-            }}
-            type="button"
-          >
-            Editar series
-          </button>
-          <button
-            aria-label={`Editar ${nombre}`}
-            className="boton-secundario"
-            disabled={ocupado}
-            onClick={abrirEdicion}
-            type="button"
-          >
-            Editar
-          </button>
-          <button
-            aria-label={`Quitar ${nombre}`}
-            className="boton-secundario"
-            disabled={ocupado}
-            onClick={quitar}
-            type="button"
-          >
-            {accion === 'quitar' ? 'Quitando…' : 'Quitar'}
-          </button>
         </div>
-      )}
 
-      {error !== null && (
+        {editable && editandoSeries ? (
+          <FormularioSeries
+            guardando={accion === 'series'}
+            id={id}
+            nombre={nombre}
+            ocupado={ocupado}
+            onCancelar={() => {
+              setEditandoSeries(false)
+              setError(null)
+            }}
+            onGuardar={(repeticiones) => void guardarSeries(repeticiones)}
+            repeticionesGuardadas={series.map(({ repeticiones }) => repeticiones)}
+            semana={semana}
+          />
+        ) : series.length === 0 ? (
+          <p className="editor-rutina-secundario">Sin series para esta semana.</p>
+        ) : (
+          <ul className="editor-rutina-series" aria-label={`Series de la semana ${semana}`}>
+            {series.map(({ numero, repeticiones }) => (
+              <li key={numero}>
+                <span>Serie {numero}</span>
+                <strong>{repeticiones} reps.</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="editor-rutina-bloque" aria-label={`Descanso e indicaciones de ${nombre}`}>
+        <div className="editor-rutina-bloque-cabecera">
+          <span className="editor-rutina-bloque-titulo">Descanso e indicaciones</span>
+          {conAcciones && (
+            <button
+              aria-label={`Editar ${nombre}`}
+              className="boton-texto"
+              disabled={ocupado}
+              onClick={abrirEdicion}
+              type="button"
+            >
+              <IconoEditar />
+              Editar
+            </button>
+          )}
+        </div>
+
+        {editable && editando ? (
+          <form className="editor-rutina-editar-ejercicio" noValidate onSubmit={guardar}>
+            <p className="editor-rutina-secundario">El descanso y las indicaciones valen para todas las semanas.</p>
+            <div className="campo">
+              <label htmlFor={`ejercicio-${id}-descanso`}>Descanso (segundos)</label>
+              <input
+                id={`ejercicio-${id}-descanso`}
+                inputMode="numeric"
+                onChange={(evento) => setDescanso(evento.target.value)}
+                type="number"
+                value={descanso}
+              />
+              <span className="ayuda">Dejalo vacío para no indicar descanso.</span>
+            </div>
+            <div className="campo">
+              <label htmlFor={`ejercicio-${id}-indicaciones`}>Indicaciones</label>
+              <textarea
+                id={`ejercicio-${id}-indicaciones`}
+                onChange={(evento) => setIndicaciones(evento.target.value)}
+                rows={3}
+                value={indicaciones}
+              />
+            </div>
+            <div className="acciones">
+              <button
+                className="boton-secundario"
+                disabled={accion === 'editar'}
+                onClick={() => {
+                  setEditando(false)
+                  setError(null)
+                }}
+                type="button"
+              >
+                Cancelar
+              </button>
+              <button className="boton" disabled={ocupado} type="submit">
+                {accion === 'editar' ? 'Guardando…' : 'Guardar'}
+              </button>
+            </div>
+          </form>
+        ) : sinDetalles ? (
+          <p className="editor-rutina-secundario">Sin descanso ni indicaciones.</p>
+        ) : (
+          <>
+            {ejercicio.descanso_segundos !== null && <p>Descanso: {ejercicio.descanso_segundos} s</p>}
+            {ejercicio.indicaciones !== null && ejercicio.indicaciones !== '' && (
+              <p className="editor-rutina-descripcion">{ejercicio.indicaciones}</p>
+            )}
+          </>
+        )}
+      </section>
+
+      {error !== null && !confirmandoQuitar && (
         <p className="mensaje-error" role="alert">
           {error}
         </p>
+      )}
+
+      {confirmandoQuitar && (
+        <ConfirmarQuitarEjercicio
+          error={error}
+          id={id}
+          nombre={nombre}
+          onCancelar={() => {
+            setConfirmandoQuitar(false)
+            setError(null)
+          }}
+          onConfirmar={() => void quitar()}
+          quitando={accion === 'quitar'}
+        />
       )}
     </article>
   )

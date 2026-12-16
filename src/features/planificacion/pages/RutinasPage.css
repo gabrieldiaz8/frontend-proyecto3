@@ -26,3 +26,42 @@
   gap: 0.75rem;
   margin-top: 0.75rem;
 }
+
+.rutinas-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.rutinas-encabezado h1 {
+  margin-bottom: 0;
+}
+
+.rutinas-tarjeta {
+  transition: border-color var(--transicion);
+}
+
+.rutinas-tarjeta:hover {
+  border-color: var(--color-borde-fuerte);
+}
+
+.rutinas-tarjeta-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rutinas-tarjeta-cabecera .tarjeta-enlace-titulo {
+  font-family: var(--fuente-titulos);
+  font-size: 1.15rem;
+}
+
+.rutinas-tarjeta .rutinas-acciones {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-borde);
+}

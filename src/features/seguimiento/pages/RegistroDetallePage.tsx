@@ -169,7 +169,7 @@ function DetalleRegistro({ registroId }: { registroId: number }) {
 export function RegistroDetallePage({ registroId, destinoHistorial }: RegistroDetallePageProps) {
   return (
     <div className="registro-detalle">
-      <Link to={destinoHistorial} className="boton-secundario detalle-volver">
+      <Link to={destinoHistorial} className="enlace-volver detalle-volver">
         Volver al historial
       </Link>
       <DetalleRegistro key={registroId} registroId={registroId} />

@@ -140,7 +140,7 @@ describe('EditorRutinaPage', () => {
     expect(ejercicios[0]).toHaveTextContent('Descanso: 120 s')
     expect(ejercicios[0]).toHaveTextContent('Bajar controlado')
     expect(ejercicios[1]).toHaveTextContent('Sin series para esta semana.')
-    expect(ejercicios[1]).not.toHaveTextContent('Descanso')
+    expect(ejercicios[1]).not.toHaveTextContent('Descanso:')
 
     expect(screen.getByRole('region', { name: 'Día B - Torso' })).toHaveTextContent(
       'Este día todavía no tiene ejercicios.',
@@ -349,17 +349,17 @@ describe('EditorRutinaPage', () => {
 
     montar()
 
-    await usuario.click(await screen.findByRole('button', { name: 'Copiar a la semana 2' }))
+    await usuario.click(await screen.findByRole('button', { name: 'Copiar series y RIR a la semana 2' }))
     await usuario.click(screen.getByRole('button', { name: 'Sí, reemplazar' }))
 
     expect(copiarSemana).toHaveBeenCalledExactlyOnceWith(12, 1)
-    expect(await screen.findByRole('status')).toHaveTextContent('Se copió la semana 1 a la semana 2.')
+    expect(await screen.findByRole('status')).toHaveTextContent('Semana 1 copiada.')
     expect(screen.getByRole('status')).toHaveFocus()
     expect(screen.getByRole('combobox', { name: 'Semana' })).toHaveValue('2')
     expect(screen.getByText(/RIR de la semana/)).toHaveTextContent('RIR de la semana: 2')
     const series = screen.getByRole('list', { name: 'Series de la semana 2' })
     expect(within(series).getAllByRole('listitem')).toHaveLength(2)
-    expect(screen.getByRole('button', { name: 'Copiar a la semana 3' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 3' })).toBeInTheDocument()
   })
 
   it('no deja copiar la semana mientras se edita el RIR', async () => {
@@ -369,6 +369,6 @@ describe('EditorRutinaPage', () => {
     montar()
 
     await usuario.click(await screen.findByRole('button', { name: 'Editar RIR de la semana 1' }))
-    expect(screen.getByRole('button', { name: 'Copiar a la semana 2' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Copiar series y RIR a la semana 2' })).toBeDisabled()
   })
 })

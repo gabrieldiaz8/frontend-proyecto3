@@ -1,11 +1,13 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useSession } from '../../auth/SessionContext'
+import { IconoProgresion, IconoRegistros, IconoRutina } from '../components/Iconos'
+import { Avatar, Marca } from '../components/Marca'
 import './AlumnoLayout.css'
 
 const destinos = [
-  { ruta: '/mi-rutina', etiqueta: 'Mi rutina' },
-  { ruta: '/mis-registros', etiqueta: 'Mis registros' },
-  { ruta: '/mi-progresion', etiqueta: 'Progresión' },
+  { ruta: '/mi-rutina', etiqueta: 'Mi rutina', Icono: IconoRutina },
+  { ruta: '/mis-registros', etiqueta: 'Mis registros', Icono: IconoRegistros },
+  { ruta: '/mi-progresion', etiqueta: 'Progresión', Icono: IconoProgresion },
 ]
 
 export function AlumnoLayout() {
@@ -21,8 +23,9 @@ export function AlumnoLayout() {
     <div className="alumno-layout">
       <header className="alumno-encabezado">
         <div className="alumno-encabezado-interior">
-          <span className="marca">Entrenamiento</span>
+          <Marca />
           <div className="usuario alumno-sesion">
+            {usuario && <Avatar nombre={usuario.nombre} apellido={usuario.apellido} />}
             {usuario && (
               <span className="usuario-nombre">
                 {usuario.nombre} {usuario.apellido}
@@ -37,9 +40,10 @@ export function AlumnoLayout() {
 
       <nav className="alumno-navegacion" aria-label="Principal">
         <ul className="alumno-destinos">
-          {destinos.map(({ ruta, etiqueta }) => (
+          {destinos.map(({ ruta, etiqueta, Icono }) => (
             <li key={ruta}>
               <NavLink to={ruta} className="alumno-enlace">
+                <Icono />
                 {etiqueta}
               </NavLink>
             </li>

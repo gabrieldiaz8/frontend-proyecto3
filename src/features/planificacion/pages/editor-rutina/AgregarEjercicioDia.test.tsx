@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError } from '../../../../shared/api/client'
 import { buscarEjercicios, listarGruposMusculares } from '../../../banco/api/ejercicios'
@@ -118,6 +118,25 @@ describe('AgregarEjercicioDia', () => {
     // Si después se quita del día, el aviso ya no corresponde.
     conDia(dia)
     expect(screen.queryByText(/Se agregó/)).not.toBeInTheDocument()
+  })
+
+  it('oculta sola la confirmación flotante después de unos segundos', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      agregarMock.mockResolvedValue({ ejercicio_rutina_id: 50 })
+      const { conDia } = montar()
+
+      const panel = await abrir(usuario)
+      await usuario.click(await within(panel).findByRole('button', { name: 'Agregar Prensa 45°' }))
+      conDia(prensaEnElDia)
+      expect(screen.getByRole('status')).toHaveTextContent('Se agregó Prensa 45°')
+
+      await act(() => vi.advanceTimersByTimeAsync(3500))
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('muestra el error del back mientras el día no cambie', async () => {

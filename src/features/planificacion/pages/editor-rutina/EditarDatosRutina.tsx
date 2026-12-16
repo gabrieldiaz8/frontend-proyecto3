@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError } from '../../../../shared/api/client'
 import { modificarRutina, obtenerRutina } from '../../api/rutinas'
@@ -42,6 +42,13 @@ export function EditarDatosRutina({ rutina, onGuardada }: Props) {
   const [fechaInicio, setFechaInicio] = useState(rutina.fecha_inicio ?? '')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Aviso de acortar la duración: se confirma dentro del formulario, sin el diálogo del navegador.
+  const [aviso, setAviso] = useState<string | null>(null)
+  const volverAviso = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (aviso !== null) volverAviso.current?.focus()
+  }, [aviso])
 
   const cargarDatosActuales = () => {
     setNombre(rutina.nombre)
@@ -52,8 +59,19 @@ export function EditarDatosRutina({ rutina, onGuardada }: Props) {
 
   if (rutina.situacion === 'FINALIZADA') return null
 
+  const cerrar = () => {
+    cargarDatosActuales()
+    setAbierto(false)
+    setError(null)
+    setAviso(null)
+  }
+
   const guardar = async (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
+    await enviar(false)
+  }
+
+  const enviar = async (acorteConfirmado: boolean) => {
     if (guardando) return
 
     const duracionNueva = Number(duracion)
@@ -75,17 +93,26 @@ export function EditarDatosRutina({ rutina, onGuardada }: Props) {
     if (Object.keys(datos).length === 0) {
       setAbierto(false)
       setError(null)
+      setAviso(null)
       return
     }
 
-    if (duracionNueva < rutina.duracion_semanas) {
+    // Solo se pide confirmación para una duración que puede aplicarse; un valor como 0 va directo al back,
+    // que responde con su mensaje (el rango no se valida acá).
+    const acortaDeVerdad =
+      Number.isInteger(duracionNueva) && duracionNueva >= 1 && duracionNueva < rutina.duracion_semanas
+    if (!acorteConfirmado && acortaDeVerdad) {
       const fechaFin = fechaCierreTrasAcortar(rutina, duracionNueva)
       const finaliza = rutina.situacion === 'VIGENTE' && fechaFin !== null && fechaFin < hoyCalendario()
-      const aviso = finaliza
+      const texto = finaliza
         ? 'La rutina quedará finalizada y se descartará la configuración posterior a la nueva duración. ¿Querés continuar?'
         : 'Se descartará la configuración de las semanas que quedan fuera de la nueva duración. ¿Querés continuar?'
-      if (!window.confirm(aviso)) return
+      setError(null)
+      setAviso(texto)
+      return
     }
+
+    setAviso(null)
 
     setGuardando(true)
     setError(null)
@@ -125,7 +152,7 @@ export function EditarDatosRutina({ rutina, onGuardada }: Props) {
           Editar datos de la rutina
         </button>
       ) : (
-        <form className="editar-datos-rutina-formulario" onSubmit={guardar}>
+        <form className="editar-datos-rutina-formulario" noValidate onSubmit={guardar}>
           <h2>Editar datos de la rutina</h2>
           <div className="campo">
             <label htmlFor={`rutina-nombre-${rutina.id}`}>Nombre</label>
@@ -153,7 +180,10 @@ export function EditarDatosRutina({ rutina, onGuardada }: Props) {
               id={`rutina-duracion-${rutina.id}`}
               max={52}
               min={1}
-              onChange={(evento) => setDuracion(evento.target.value)}
+              onChange={(evento) => {
+                setDuracion(evento.target.value)
+                setAviso(null)
+              }}
               required
               type="number"
               value={duracion}
@@ -177,23 +207,42 @@ export function EditarDatosRutina({ rutina, onGuardada }: Props) {
           )}
 
           {error !== null && <p className="mensaje-error" role="alert">{error}</p>}
-          <div className="editar-datos-rutina-acciones">
-            <button
-              className="boton-secundario"
-              disabled={guardando}
-              onClick={() => {
-                cargarDatosActuales()
-                setAbierto(false)
-                setError(null)
-              }}
-              type="button"
+          {aviso !== null ? (
+            <div
+              aria-describedby={`rutina-aviso-${rutina.id}-texto`}
+              aria-labelledby={`rutina-aviso-${rutina.id}-titulo`}
+              className="aviso-confirmacion"
+              role="alertdialog"
             >
-              Cancelar
-            </button>
-            <button className="boton" disabled={guardando} type="submit">
-              {guardando ? 'Guardando…' : 'Guardar cambios'}
-            </button>
-          </div>
+              <p className="aviso-confirmacion-titulo" id={`rutina-aviso-${rutina.id}-titulo`}>
+                Acortar la rutina a {duracion} {Number(duracion) === 1 ? 'semana' : 'semanas'}
+              </p>
+              <p id={`rutina-aviso-${rutina.id}-texto`}>{aviso}</p>
+              <div className="editar-datos-rutina-acciones">
+                <button
+                  className="boton-secundario"
+                  disabled={guardando}
+                  onClick={() => setAviso(null)}
+                  ref={volverAviso}
+                  type="button"
+                >
+                  Volver
+                </button>
+                <button className="boton" disabled={guardando} onClick={() => void enviar(true)} type="button">
+                  {guardando ? 'Guardando…' : 'Sí, acortar y guardar'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="editar-datos-rutina-acciones">
+              <button className="boton-secundario" disabled={guardando} onClick={cerrar} type="button">
+                Cancelar
+              </button>
+              <button className="boton" disabled={guardando} type="submit">
+                {guardando ? 'Guardando…' : 'Guardar cambios'}
+              </button>
+            </div>
+          )}
         </form>
       )}
     </section>

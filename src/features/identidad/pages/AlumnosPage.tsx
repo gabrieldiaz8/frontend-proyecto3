@@ -6,7 +6,14 @@ import {
   ErrorMessage,
   Loading,
 } from '../../../shared/components/AsyncStates'
+import {
+  IconoProgresion,
+  IconoRegistros,
+  IconoRutina,
+} from '../../../shared/components/Iconos'
+import { Avatar } from '../../../shared/components/Marca'
 import type { Alumno } from '../../../shared/types/api'
+import './AlumnosPage.css'
 
 type Estado = 'cargando' | 'listo' | 'error'
 
@@ -52,7 +59,14 @@ export function AlumnosPage() {
 
   return (
     <>
-      <h1>Mis alumnos</h1>
+      <div className="alumnos-encabezado">
+        <h1>Mis alumnos</h1>
+        {estado === 'listo' && alumnos.length > 0 && (
+          <p className="alumnos-cantidad">
+            {alumnos.length === 1 ? '1 alumno' : `${alumnos.length} alumnos`}
+          </p>
+        )}
+      </div>
 
       {estado === 'cargando' && <Loading />}
 
@@ -65,26 +79,32 @@ export function AlumnosPage() {
       )}
 
       {estado === 'listo' && alumnos.length > 0 && (
-        <ul className="lista">
+        <ul className="lista alumnos-grilla">
           {alumnos.map(({ id, nombre, apellido }) => {
             const nombreAlumno = `${nombre} ${apellido}`
             const base = `/alumnos/${id}`
 
             return (
               <li key={id} className="lista-item">
-                <div className="tarjeta" style={{ overflowWrap: 'anywhere' }}>
-                  <span className="tarjeta-enlace-titulo">{nombreAlumno}</span>
-                  <div className="acciones">
+                <div className="tarjeta alumno-tarjeta">
+                  <div className="alumno-tarjeta-cabecera">
+                    <Avatar nombre={nombre} apellido={apellido} />
+                    <span className="tarjeta-enlace-titulo">{nombreAlumno}</span>
+                  </div>
+                  <div className="alumno-tarjeta-acciones">
                     <Link to={`${base}/rutinas`} state={{ nombreAlumno }}
                       className="boton-secundario" aria-label={`Rutinas de ${nombreAlumno}`}>
+                      <IconoRutina />
                       Rutinas
                     </Link>
                     <Link to={`${base}/registros`} state={{ nombreAlumno }}
                       className="boton-secundario" aria-label={`Registros de ${nombreAlumno}`}>
+                      <IconoRegistros />
                       Registros
                     </Link>
                     <Link to={`${base}/progresion`} state={{ nombreAlumno }}
                       className="boton-secundario" aria-label={`Progresión de ${nombreAlumno}`}>
+                      <IconoProgresion />
                       Progresión
                     </Link>
                   </div>
